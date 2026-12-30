@@ -80,6 +80,8 @@ In the Cloudflare dashboard, go to **Workers & Pages → Create → Pages → Co
 
 Cloudflare then rebuilds and redeploys the site on every push to `main`, and creates preview deployments for other branches. The Node.js version comes from `.node-version`.
 
+Social preview links are made absolute automatically by `functions/_middleware.js`. To pin them to one domain, set the `SITE_URL` build variable, for example `https://example.com`.
+
 ## Credits
 
 - [Boeing F/A-18E/F "Super Hornet"](https://sketchfab.com/3d-models/boeing-fa-18ef-super-hornet-f71e9fea01e24fea9b1b380161d21d38) by [andertan](https://sketchfab.com/andertan), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
