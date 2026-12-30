@@ -1,0 +1,118 @@
+body.takeoff .weapon-hud,
+body.takeoff .crosshair,
+body.takeoff .rocket-lock,
+body.takeoff .fhud,
+body.takeoff .world-map,
+body.takeoff .controls-panel,
+body.takeoff .view-toggle,
+body.takeoff .aerial-overlay { display: none; }
+.view-toggle[hidden] { display: none; }
+
+.takeoff-hud,
+.takeoff-handover {
+  font-family: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Segoe UI", sans-serif;
+  color: #eef1f3;
+  pointer-events: none;
+}
+.takeoff-hud { position: fixed; inset: 0; z-index: 11; animation: takeoff-fade 1s ease-out; }
+@keyframes takeoff-fade { from { background: #000; } to { background: transparent; } }
+
+.takeoff-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 6, 8, 0.88);
+}
+.takeoff-bar.top { top: 0; height: 11vh; min-height: 70px; text-align: center; }
+.takeoff-bar.bottom { bottom: 0; height: 15vh; min-height: 100px; }
+.takeoff-bar small { color: #e8a33d; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; }
+.takeoff-bar h2 { margin: 4px 0 0; font-size: 26px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+.takeoff-start {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px 12px 14px;
+  border: 1px solid #e8a33d;
+  border-radius: 0;
+  background: rgba(232, 163, 61, 0.15);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+}
+.takeoff-bar.bottom { gap: 40px; }
+.takeoff-meter { width: 220px; height: 6px; margin-top: 8px; background: rgba(255, 255, 255, 0.15); }
+.takeoff-meter div { height: 100%; background: #e8a33d; transform-origin: left; transform: scaleX(0); }
+.takeoff-hud.throttling .takeoff-start { background: rgba(232, 163, 61, 0.35); }
+.takeoff-hud.throttling .takeoff-start kbd { animation: none; background: #e8a33d; color: #1a1004; }
+.takeoff-hud.landing, .takeoff-hud.rolling, .takeoff-hud.ended { animation: none; }
+.takeoff-end {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18%;
+  text-align: center;
+  color: #ff3b4a;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-shadow: 0 0 12px #000;
+  animation: takeoff-end-in 1.5s 0.8s both;
+}
+@keyframes takeoff-end-in { from { opacity: 0; letter-spacing: 0.5em; } }
+.takeoff-start kbd {
+  padding: 10px 14px;
+  border: 2px solid #e8a33d;
+  border-bottom-width: 4px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  animation: key-press 1.2s ease-in-out infinite;
+}
+.takeoff-start strong { display: block; font-size: 20px; text-transform: uppercase; letter-spacing: 0.1em; }
+.takeoff-start small { color: rgba(255, 255, 255, 0.65); font-weight: 400; letter-spacing: 0.04em; }
+
+.takeoff-status { display: flex; align-items: center; gap: 48px; text-align: center; }
+.takeoff-status small { display: block; color: rgba(255, 255, 255, 0.55); }
+.takeoff-status span { display: inline-block; min-width: 70px; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; color: #7dffa8; }
+.takeoff-step { min-width: 260px; color: #e8a33d; font-size: 22px; font-weight: 700; letter-spacing: 0.16em; }
+
+.takeoff-handover {
+  position: fixed;
+  left: 50%;
+  top: 64px;
+  z-index: 14;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 40px;
+  background: linear-gradient(90deg, transparent, rgba(6, 14, 10, 0.8) 20%, rgba(6, 14, 10, 0.8) 80%, transparent);
+  text-align: center;
+  white-space: nowrap;
+  animation: handover 4s ease-out forwards;
+}
+.takeoff-handover small { color: #7dffa8; font-size: 12px; font-weight: 700; letter-spacing: 0.24em; }
+.takeoff-handover strong { font-size: 26px; text-transform: uppercase; letter-spacing: 0.06em; }
+.takeoff-handover span { color: rgba(255, 255, 255, 0.8); font-size: 14px; }
+@keyframes handover {
+  0% { opacity: 0; transform: translateX(-50%) scale(1.08); }
+  10%, 85% { opacity: 1; transform: translateX(-50%); }
+  100% { opacity: 0; transform: translateX(-50%); }
+}
+
+.fhud-guide.inbound .fhud-guide-panel { border-top-color: var(--hud); background: linear-gradient(180deg, rgba(6, 20, 12, 0.8), rgba(8, 10, 12, 0.65)); }
+.fhud-guide.inbound .fhud-guide-panel strong { color: var(--hud); animation: none; }
+
+@media (max-width: 700px) {
+  .takeoff-status { gap: 12px; }
+  .takeoff-hud.ready .takeoff-status { display: none; }
+  .takeoff-step { min-width: 0; font-size: 15px; }
+  .takeoff-handover { white-space: normal; width: 90vw; padding: 10px; box-sizing: border-box; }
+  .takeoff-handover strong { font-size: 18px; }
+}

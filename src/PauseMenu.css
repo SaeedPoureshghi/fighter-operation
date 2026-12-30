@@ -1,0 +1,26 @@
+.pause-menu { z-index: 80; }
+.pause-menu .training-card { width: min(380px, calc(100% - 40px)); }
+.pause-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+.pause-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.pause-actions button:hover { border-color: #fff; background: rgba(255, 255, 255, 0.08); }
+.pause-actions button:focus { outline: none; }
+.pause-actions button:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+.pause-actions button.primary { background: var(--accent); border-color: var(--accent); color: #1a1004; }
+.pause-actions button.primary kbd { color: #1a1004; border-color: rgba(0, 0, 0, 0.5); }
+.pause-actions button.danger { background: #d8261c; border-color: #d8261c; }
+.pause-actions button.primary:hover, .pause-actions button.danger:hover { filter: brightness(1.15); }
