@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { getControlFocus, subscribeControlFocus } from "./controls";
 import "./ViewToggle.css";
 import { aerialTelemetry, toggleViewMode, useViewMode } from "./viewMode";
 import { combatState } from "./combatState";
@@ -93,6 +94,7 @@ const AerialOverlay = () => {
 const ViewModeHud = () => {
   const mode = useViewMode();
   const returning = useReturning();
+  const focus = useSyncExternalStore(subscribeControlFocus, getControlFocus);
   // The button calls for attention until the player has tried drone view once.
   const [used, setUsed] = useState(false);
   useEffect(() => {
@@ -122,7 +124,7 @@ const ViewModeHud = () => {
       {mode === "aerial" && <AerialOverlay />}
       <button
         type="button"
-        className={`view-toggle${mode === "aerial" ? " to-fighter" : " to-drone"}${used ? "" : " fresh"}`}
+        className={`view-toggle${mode === "aerial" ? " to-fighter" : " to-drone"}${used ? "" : " fresh"}${focus.includes("view") ? " focus" : ""}`}
         data-hud-control
         title="Switch view (V)"
         aria-label={mode === "aerial" ? "Switch to fighter view" : "Switch to drone view"}

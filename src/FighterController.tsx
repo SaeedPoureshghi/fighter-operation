@@ -20,6 +20,7 @@ import { helicopterState } from "./helicopterState";
 import { playMissileAlarm } from "./soundEffects";
 import { returnGuide } from "./returnGuide";
 import LandingGear from "./LandingGear";
+import { IS_TOUCH, touchInput } from "./touch";
 import { DronePose } from "./WorldMap";
 
 interface Props {
@@ -155,6 +156,7 @@ const FighterController = (props: Props) => {
       input.lastY = NaN;
     };
     const onMouseMove = (event: MouseEvent) => {
+      if (IS_TOUCH) return;
       if (document.pointerLockElement === canvas) {
         addDelta(event.movementX, event.movementY);
         return;
@@ -168,7 +170,7 @@ const FighterController = (props: Props) => {
       input.lastY = event.clientY;
     };
     const onMouseDown = (event: MouseEvent) => {
-      if (event.button !== 0 || event.target !== canvas || isDialogOpen()) return;
+      if (IS_TOUCH || event.button !== 0 || event.target !== canvas || isDialogOpen()) return;
       if (document.pointerLockElement !== canvas) {
         try {
           const request = canvas.requestPointerLock?.() as Promise<void> | undefined;
@@ -239,7 +241,7 @@ const FighterController = (props: Props) => {
     const jet = jetRef.current;
     if (!jet) return;
     const dt = Math.min(delta, 0.05);
-    const keys = getKeys();
+    const keys = IS_TOUCH ? { ...getKeys(), backward: touchInput.brake } : getKeys();
     const input = mouse.current;
     const s = flight.current;
 
@@ -428,6 +430,16 @@ const FighterController = (props: Props) => {
       s.aimYaw += keyTurn * KEY_TURN_SPEED * 1.2 * dt;
       if (keys.up) s.aimPitch += 0.9 * dt;
       if (keys.down) s.aimPitch -= 0.9 * dt;
+      if (IS_TOUCH) {
+        // The stick commands a turn rate and a climb angle, and the jet levels off when released.
+        const live = !isDialogOpen();
+        const sx = live ? touchInput.x : 0;
+        const sy = live ? touchInput.y : 0;
+        const curve = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), 1.4);
+        s.aimYaw = s.yaw - curve(sx) * 0.6;
+        const want = sy < 0 ? -curve(sy) * 0.6 : -curve(sy) * 0.5;
+        s.aimPitch = damp(s.aimPitch, want, 6, dt);
+      }
       s.aimYaw = clamp(s.aimYaw, s.yaw - MAX_AIM_LEAD, s.yaw + MAX_AIM_LEAD);
       s.aimPitch = clamp(s.aimPitch, MIN_AIM_PITCH, MAX_AIM_PITCH);
     }
@@ -607,7 +619,8 @@ const FighterController = (props: Props) => {
     }
 
     const lens = camera as THREE.PerspectiveCamera;
-    const fov = BASE_FOV + BURNER_FOV * s.pull;
+    // Keep enough width in view on portrait screens.
+    const fov = (lens.aspect < 1 ? 90 : IS_TOUCH ? 68 : BASE_FOV) + BURNER_FOV * s.pull;
     if (Math.abs(lens.fov - fov) > 0.01) {
       lens.fov = fov;
       lens.updateProjectionMatrix();

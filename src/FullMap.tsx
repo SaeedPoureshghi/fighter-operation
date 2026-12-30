@@ -18,6 +18,7 @@ import { HELIBASE } from "./roads";
 import { inCombat, setMapOpen } from "./gamePhase";
 import { isAerial } from "./viewMode";
 import type { DronePose } from "./WorldMap";
+import { IS_TOUCH } from "./touch";
 import "./FullMap.css";
 
 const MIN_SCALE = 1.5;
@@ -360,7 +361,7 @@ const FullMap = ({ poseRef }: { poseRef: React.MutableRefObject<DronePose> }) =>
       <footer className="full-map-foot">
         <div ref={scaleRef} className="full-map-scale" />
         <div ref={readoutRef} className="full-map-readout" />
-        <div className="full-map-hint">Drag to move · Scroll to zoom · Double-click to zoom in</div>
+        <div className="full-map-hint">{IS_TOUCH ? "Drag to move · Pinch to zoom" : "Drag to move · Scroll to zoom · Double-click to zoom in"}</div>
       </footer>
 
       <div ref={tipRef} className="full-map-tip">

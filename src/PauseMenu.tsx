@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { isMapOpen, isMenuOpen, quitToMenu, restartMission, setMenuOpen, takePointerRelease, useGamePhase, useMenuOpen } from "./gamePhase";
+import { setTilt, tiltSupported, useTilt } from "./touch";
 import "./PauseMenu.css";
 
 const resume = () => setMenuOpen(false);
@@ -7,6 +8,7 @@ const resume = () => setMenuOpen(false);
 const PauseMenu = () => {
   const open = useMenuOpen();
   const combat = useGamePhase() === "combat";
+  const tilt = useTilt();
   const [confirm, setConfirm] = useState<"quit" | "restart" | null>(null);
 
   useEffect(() => {
@@ -85,6 +87,11 @@ const PauseMenu = () => {
               <button type="button" className="primary" onClick={resume}>
                 Resume <kbd>ESC</kbd>
               </button>
+              {tiltSupported() && (
+                <button type="button" aria-pressed={tilt} onClick={() => setTilt(!tilt)}>
+                  Steering <span>{tilt ? "Tilt" : "Stick"}</span>
+                </button>
+              )}
               {combat && (
                 <button type="button" onClick={() => leave("restart")}>
                   Restart mission

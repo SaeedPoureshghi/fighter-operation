@@ -4,6 +4,7 @@ import { isPaused, pausedTime } from "./gamePhase";
 import { threat } from "./airDefense";
 import { returnGuide } from "./returnGuide";
 import { mission } from "./mission";
+import { touchText } from "./touch";
 import { RADIO_COMMANDS, RadioCommand, RadioCommandId, loadRadioCommand } from "./radioVoice";
 import { getSoundSettings, playRadio, stopRadio, unlockAudio } from "./soundEffects";
 
@@ -154,7 +155,7 @@ const RadioComms = () => {
       </div>
       <div className="radio-text">{active.text}</div>
       <div className="radio-hint">
-        {active.hint}
+        {touchText(active.hint)}
       </div>
     </div>
   );

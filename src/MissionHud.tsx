@@ -3,6 +3,7 @@ import { hostageProgress, hostageTimeLeft, mission } from "./mission";
 import { MISSION, formatClock } from "./missionConfig";
 import { useTakeoffStage } from "./gamePhase";
 import { activeTip } from "./tips";
+import { keyLabel } from "./touch";
 import "./Mission.css";
 
 const Goal = ({ label, value, goal, locked }: { label: string; value: number; goal: number; locked?: boolean }) => {
@@ -73,7 +74,7 @@ const MissionHud = () => {
       {now - mission.banner.at < 3500 && <div key={mission.banner.at} className="mission-banner">{mission.banner.text}</div>}
       {activeTip.id && (
         <div key={activeTip.id} className="mission-tip" data-tip={activeTip.id} role="status">
-          <kbd>{activeTip.key}</kbd>
+          <kbd>{keyLabel(activeTip.key)}</kbd>
           {activeTip.text}
         </div>
       )}

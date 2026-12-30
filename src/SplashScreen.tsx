@@ -6,6 +6,7 @@ import SplashFighter from "./SplashFighter";
 import { getSoundSettings } from "./soundEffects";
 import { AIRCRAFT, getAircraft, selectAircraft, useAircraft } from "./aircraft";
 import { DEBUG_START } from "./missionConfig";
+import { IS_TOUCH, enterFullscreen } from "./touch";
 
 // Debug starts skip the aircraft picker.
 const PICK = !DEBUG_START;
@@ -262,7 +263,10 @@ const SplashScreen = ({ ready, onDone }: SplashScreenProps) => {
                 </button>
               ))}
             </div>
-            <button type="button" className="splash-start" disabled={!loaded} onClick={() => setLeaving(true)}>
+            <button type="button" className="splash-start" disabled={!loaded} onClick={() => {
+                enterFullscreen();
+                setLeaving(true);
+              }}>
               {loaded ? (
                 <>
                   Start <kbd>Enter</kbd>
@@ -284,8 +288,8 @@ const SplashScreen = ({ ready, onDone }: SplashScreenProps) => {
             </div>
           </>
         )}
-        <div className="splash-tip">{PICK ? "← → to choose · Enter to start" : tip}</div>
-        {musicBlocked && !leaving && <div className="splash-sound">Click or press a key for sound</div>}
+        <div className="splash-tip">{IS_TOUCH ? "Tap a fighter, then Start · Play in landscape" : PICK ? "← → to choose · Enter to start" : tip}</div>
+        {musicBlocked && !leaving && <div className="splash-sound">{IS_TOUCH ? "Tap for sound" : "Click or press a key for sound"}</div>}
       </div>
     </div>
   );

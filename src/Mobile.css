@@ -1,0 +1,273 @@
+/* Layout and on-screen controls for touch devices. */
+html.touch {
+  --sl: max(10px, env(safe-area-inset-left));
+  --sr: max(10px, env(safe-area-inset-right));
+  --st: max(8px, env(safe-area-inset-top));
+  --sb: max(10px, env(safe-area-inset-bottom));
+}
+html.touch, html.touch body, html.touch #root {
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html.touch body { position: fixed; inset: 0; }
+
+/* Keyboard hints mean nothing on a phone. */
+html.touch .training-actions kbd,
+html.touch .pause-actions kbd,
+html.touch .full-map kbd,
+html.touch .world-map-hint kbd,
+html.touch .splash-start kbd,
+html.touch .view-toggle-lens kbd,
+html.touch .threat-prompt kbd,
+html.touch .weapon-key { display: none; }
+
+/* ---------- Touch controls ---------- */
+.touch-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 14;
+  pointer-events: none;
+  font-family: "Bahnschrift", "Roboto Condensed", "Segoe UI", sans-serif;
+}
+.touch-controls > * { pointer-events: auto; touch-action: none; }
+body:has(.training-modal) .touch-controls { display: none; }
+
+.tc-stick-zone { position: absolute; left: 0; bottom: 0; width: 42%; height: 62%; }
+.tc-stick {
+  position: absolute;
+  left: calc(var(--sl) + 80px);
+  top: calc(100% - var(--sb) - 75px);
+  width: 116px;
+  height: 116px;
+  margin: -58px 0 0 -58px;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.3));
+  pointer-events: none;
+}
+.tc-stick.active { border-color: rgba(255, 255, 255, 0.7); }
+.tc-stick div {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.tc-pan-zone { position: absolute; inset: 0; }
+
+.tc-btn {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 52px;
+  height: 52px;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: rgba(10, 14, 18, 0.45);
+  color: #fff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  touch-action: none;
+  outline: none;
+}
+.tc-btn:focus, .tc-btn:focus-visible { outline: none; }
+.tc-btn:hover { border-color: rgba(255, 255, 255, 0.55); }
+.tc-btn svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; }
+.tc-btn.down { background: rgba(255, 255, 255, 0.35); transform: scale(0.94); }
+.tc-btn.on { background: rgba(125, 255, 168, 0.4); border-color: #7dffa8; }
+.tc-btn.focus, .tc-stick.focus { border-color: #e8a33d; animation: tc-focus 1s ease-in-out infinite; }
+@keyframes tc-focus { 50% { box-shadow: 0 0 0 6px rgba(232, 163, 61, 0.45), 0 0 18px #e8a33d; } }
+
+.tc-actions { position: absolute; right: var(--sr); bottom: var(--sb); width: 250px; height: 200px; pointer-events: none; }
+.tc-actions .tc-btn { pointer-events: auto; }
+.tc-fire { right: 18px; bottom: 18px; width: 84px; height: 84px; border-color: #ff6a5a; background: rgba(180, 30, 20, 0.45); }
+.tc-fire.missile { border-color: #ffb02e; background: rgba(180, 100, 10, 0.5); }
+.tc-fire.down { background: rgba(255, 90, 60, 0.7); }
+.tc-boost { right: 112px; bottom: 4px; width: 58px; height: 58px; border-color: #ffb02e; }
+.tc-brake { right: 178px; bottom: 4px; width: 48px; height: 48px; }
+.tc-fire.cooling { opacity: 0.6; }
+.tc-weapon { right: 112px; bottom: 72px; width: 56px; height: 56px; font-size: 9px; gap: 0; }
+.tc-weapon svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+.tc-flares { right: 70px; bottom: 118px; font-size: 9px; }
+.tc-flares.alert { border-color: #ff3b4a; background: rgba(255, 40, 50, 0.7); animation: guide-pulse 0.3s infinite alternate; }
+.tc-auto { right: 8px; bottom: 116px; width: 46px; height: 46px; }
+.tc-moves { right: 176px; bottom: 64px; width: 48px; height: 48px; }
+.touch-controls.aerial .tc-weapon { right: 116px; bottom: 14px; }
+.touch-controls.aerial .tc-auto { right: 112px; bottom: 78px; }
+
+.tc-move-list { position: absolute; right: 0; bottom: 176px; display: flex; gap: 6px; }
+.tc-move-list .tc-btn { position: static; width: 70px; height: 40px; border-radius: 20px; background: rgba(10, 14, 18, 0.75); }
+
+.tc-zoom { position: absolute; left: var(--sl); bottom: calc(var(--sb) + 10px); display: flex; flex-direction: column; gap: 10px; }
+.tc-zoom .tc-btn { position: static; font-size: 26px; }
+
+.tc-throttle { right: calc(var(--sr) + 20px); bottom: calc(var(--sb) + 10px); width: 96px; height: 96px; border-color: #e8a33d; background: rgba(232, 163, 61, 0.35); font-size: 14px; }
+.tc-throttle svg { fill: currentColor; stroke: none; }
+.tc-throttle.down { background: rgba(232, 163, 61, 0.8); }
+
+/* ---------- HUD ---------- */
+html.touch .sound-controls { top: var(--st); left: var(--sl); flex-direction: row; gap: 4px; z-index: 15; }
+html.touch .sound-toggle { padding: 7px; }
+html.touch .sound-toggle span { display: none; }
+
+html.touch .world-map, html.touch .world-map canvas { width: 92px; height: 92px; }
+html.touch .world-map { top: var(--st); right: var(--sr); z-index: 15; }
+html.touch .world-map-hint { left: 3px; bottom: 3px; padding: 1px 4px; font-size: 8px; }
+
+html.touch .view-toggle { top: calc(var(--st) + 104px); right: var(--sr); bottom: auto; z-index: 15; }
+html.touch .view-toggle-panel { display: none; }
+html.touch .view-toggle-lens { width: 52px; height: 52px; }
+html.touch .view-toggle.focus .view-toggle-lens { border-radius: 50%; animation: tc-focus 1s ease-in-out infinite; }
+
+/* Weapon status lives on the touch buttons. */
+html.touch .weapon-hud { display: none; }
+
+html.touch .mission-hud { left: var(--sl); top: calc(var(--st) + 40px); bottom: auto; width: 150px; padding: 6px 8px; font-size: 11px; transform: none; }
+html.touch .mission-hud h4 { display: none; }
+html.touch .mission-goal { margin-bottom: 4px; }
+html.touch .mission-goal > div { margin-bottom: 1px; }
+html.touch .mission-goal small { display: none; }
+html.touch .mission-timer { margin: 5px 0; padding-top: 4px; display: grid; grid-template-columns: 1fr auto; align-items: center; }
+html.touch .mission-timer span { font-size: 9px; }
+html.touch .mission-timer b { font-size: 16px; margin: 0; }
+html.touch .mission-timer > i { grid-column: 1 / -1; }
+html.touch .mission-hud p { margin: 4px 0; font-size: 10px; }
+html.touch .mission-hull i { width: 18px; height: 6px; }
+
+html.touch .radio-comms { left: calc(var(--sl) + 158px); top: var(--st); width: min(260px, 34vw); padding: 6px 8px; }
+html.touch .radio-header { margin-bottom: 3px; font-size: 9px; }
+html.touch .radio-text { font-size: 10px; line-height: 1.35; }
+html.touch .radio-hint { display: none; }
+
+html.touch .fhud-reticle { transform: scale(0.75); }
+html.touch .fhud-tape.left { left: auto; right: calc(50% + 110px); top: 50%; }
+html.touch .fhud-tape.right { right: auto; left: calc(50% + 110px); top: 50%; }
+html.touch .fhud-tape span { min-width: 36px; padding: 1px 5px; font-size: 13px; }
+html.touch .fhud-throttle, html.touch .fhud-heading, html.touch .fhud-aim { display: none; }
+html.touch .fhud-maneuver { top: calc(50% - 70px); font-size: 11px; }
+
+html.touch .fhud-guide-panel,
+html.touch body:has(.mission-tip) .fhud-guide-panel { top: var(--st); left: auto; right: calc(var(--sr) + 104px); transform: none; gap: 8px; padding: 5px 10px; font-size: 10px; }
+html.touch .fhud-guide-panel strong { font-size: 11px; margin: 0; }
+html.touch .fhud-guide-panel i { width: 16px; height: 18px; }
+
+html.touch .mission-tip { top: calc(50% - 78px); font-size: 11px; }
+html.touch .mission-tip kbd { font-size: 10px; }
+html.touch .mission-pullup { top: calc(50% + 56px); font-size: 18px; padding: 2px 10px; }
+html.touch .mission-banner { top: 24%; font-size: 13px; }
+html.touch .mission-abandon strong { font-size: 18px; }
+html.touch .mission-abandon { font-size: 12px; padding: 8px 14px; }
+
+html.touch .threat-panel { top: var(--st); bottom: auto; left: auto; right: calc(var(--sr) + 104px); width: 210px; padding: 6px 10px; transform: none; backdrop-filter: none; }
+html.touch .threat-title { font-size: 14px; }
+html.touch .threat-sub { font-size: 9px; }
+html.touch .threat-data { margin-top: 4px; padding-top: 4px; }
+html.touch .threat-data b { font-size: 11px; }
+html.touch .threat-bar { margin-top: 5px; }
+html.touch .threat-prompt { margin-top: 5px; padding: 3px; font-size: 10px; }
+html.touch body:has(.threat-hud:not([data-phase="idle"])) .fhud-guide-panel { display: none; }
+
+html.touch .aerial-overlay { font-size: 10px; }
+html.touch .aerial-mode { top: var(--st); }
+
+/* ---------- Takeoff ---------- */
+html.touch .takeoff-bar.top { height: auto; min-height: 0; padding: var(--st) 0 6px; }
+html.touch .takeoff-bar.bottom { height: auto; min-height: 0; padding: 8px 0 var(--sb); gap: 16px; }
+html.touch .takeoff-bar h2 { font-size: 15px; margin: 0; }
+html.touch .takeoff-bar small { font-size: 9px; }
+html.touch .takeoff-hud.ready .takeoff-status { display: flex; }
+html.touch .takeoff-hud.ready .takeoff-bar.bottom { justify-content: flex-start; padding-left: var(--sl); }
+html.touch .takeoff-start { padding: 6px 10px; }
+html.touch .takeoff-start strong { font-size: 12px; }
+html.touch .takeoff-meter { width: 150px; margin-top: 5px; }
+html.touch .takeoff-status { gap: 16px; }
+html.touch .takeoff-status span { font-size: 18px; min-width: 44px; }
+html.touch .takeoff-step { min-width: 130px; font-size: 13px; }
+html.touch .takeoff-handover { top: 60px; padding: 8px 16px; }
+html.touch .takeoff-handover strong { font-size: 16px; }
+html.touch .takeoff-handover span { font-size: 11px; }
+html.touch .takeoff-end { font-size: 24px; }
+
+/* ---------- Dialogs ---------- */
+html.touch .training-card { max-height: calc(100dvh - 20px); overflow-y: auto; touch-action: pan-y; padding: 16px 18px; }
+html.touch .training-card h2 { font-size: 22px; margin: 6px 0 8px; }
+html.touch .training-card p { font-size: 13px; }
+html.touch .training-actions { margin-top: 14px; gap: 8px; }
+html.touch .training-actions button { padding: 10px 14px; font-size: 13px; }
+html.touch .pause-actions { margin-top: 12px; gap: 8px; }
+html.touch .pause-actions button { padding: 10px 14px; font-size: 13px; }
+html.touch .mission-result .training-card { width: min(560px, calc(100% - 24px)); }
+html.touch .mission-result dl { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+html.touch .mission-result dl div { padding: 6px 8px; }
+html.touch .mission-result dt { font-size: 9px; }
+html.touch .mission-result dd { font-size: 16px; margin: 0; }
+
+html.touch .training-step { left: var(--sl); top: calc(var(--st) + 40px); width: 210px; padding: 8px 10px; z-index: 15; }
+html.touch .training-kicker { font-size: 9px; }
+html.touch .training-step h3 { font-size: 14px; margin: 6px 0 2px; }
+html.touch .training-step p { font-size: 12px; line-height: 1.3; }
+html.touch .training-foot { margin-top: 8px; padding-top: 6px; gap: 6px; }
+html.touch .training-foot button { pointer-events: auto; padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 0; background: rgba(255, 255, 255, 0.1); color: #fff; font: inherit; font-size: 11px; }
+
+/* ---------- Map ---------- */
+html.touch .full-map-head { padding: var(--st) var(--sr) 16px var(--sl); }
+html.touch .full-map-head h2 { font-size: 16px; }
+html.touch .full-map-panel { top: calc(var(--st) + 50px); bottom: auto; left: var(--sl); width: 150px; max-height: calc(100dvh - 110px); overflow-y: auto; touch-action: pan-y; font-size: 11px; padding: 8px; gap: 3px; }
+html.touch .full-map button { padding: 6px 8px; }
+html.touch .full-map-compass { display: none; }
+html.touch .full-map-foot { padding: 16px var(--sr) var(--sb) var(--sl); font-size: 11px; }
+html.touch .full-map-zoom { right: var(--sr); bottom: 44px; }
+
+/* ---------- Splash ---------- */
+html.touch .splash-meta, html.touch .splash-emblem { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  html.touch .splash.with-fighter .splash-center { top: 8%; transform: translateX(-50%); }
+  html.touch .splash.with-fighter .splash-title { font-size: 34px; margin: 0; }
+  html.touch .splash.with-fighter .splash-title span { display: inline; }
+  html.touch .splash-tagline { font-size: 9px; letter-spacing: 0.2em; margin-top: 6px; }
+  html.touch .splash.with-fighter .splash-footer { bottom: 14px; width: min(400px, 50%); }
+  html.touch .splash-picker { margin-bottom: 8px; }
+  html.touch .splash-picker-label { margin-bottom: 5px; font-size: 9px; }
+  html.touch .splash-choices button { padding: 7px 4px; }
+  html.touch .splash-choices strong { font-size: 15px; }
+  html.touch .splash-choices span { font-size: 8px; }
+  html.touch .splash-picker .splash-start { padding: 9px; font-size: 14px; margin-top: 6px; }
+  html.touch .splash-tip { margin-top: 6px; font-size: 9px; }
+  html.touch .splash-sound { margin-top: 2px; font-size: 9px; }
+}
+
+/* ---------- Portrait ---------- */
+@media (orientation: portrait) {
+  .tc-stick-zone { width: 50%; height: 40%; }
+  .tc-stick { left: calc(var(--sl) + 70px); }
+  .tc-actions { transform: scale(0.85); transform-origin: right bottom; }
+  html.touch .radio-comms { left: var(--sl); top: calc(var(--st) + 190px); width: 220px; }
+  html.touch .fhud-guide-panel, html.touch body:has(.mission-tip) .fhud-guide-panel, html.touch .threat-panel { top: calc(var(--st) + 170px); }
+  html.touch .fhud-tape.left { right: calc(50% + 70px); }
+  html.touch .fhud-tape.right { left: calc(50% + 70px); }
+  html.touch .mission-tip { white-space: normal; width: max-content; max-width: 80vw; }
+  html.touch .takeoff-hud.ready .takeoff-status { display: none; }
+  html.touch .tc-throttle { bottom: calc(var(--sb) + 70px); }
+  html.touch .mission-result dl { grid-template-columns: 1fr 1fr; }
+  html.touch .splash.with-fighter:has(.splash-picker) .splash-fighter { top: 6%; height: 32%; }
+}

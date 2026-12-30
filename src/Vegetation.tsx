@@ -15,6 +15,7 @@ import { BEACH_WIDTH, inland } from "./coast";
 import { nearRoad } from "./roads";
 import { nearBase } from "./desertWorld";
 import { underFlightPath } from "./airbaseLayout";
+import { IS_TOUCH } from "./touch";
 
 type PlantKind = "palm" | "tree" | "bush";
 const KINDS: PlantKind[] = ["palm", "tree", "bush"];
@@ -109,7 +110,7 @@ const plantsInChunk = (cx: number, cz: number) => {
   const rng = createRng((hashChunk(cx, cz) ^ 0x27d4eb2f) || 1);
   const buildings = generateChunkPlots(cx, cz).filter((p) => p.kind === "building");
   const plants: Plant[] = [];
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < (IS_TOUCH ? 60 : 110); i++) {
     const x = (cx + rng()) * CHUNK_SIZE;
     const z = (cz + rng()) * CHUNK_SIZE;
     const roll = rng();

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import KeyCaps from "./KeyCaps";
+import { IS_TOUCH, tapKey, touchInput } from "./touch";
 import { setControlFocus } from "./controls";
 import { isPaused, releaseHold, setDialogOpen, startCombat, usePaused } from "./gamePhase";
 import { ViewMode, getViewMode, setViewMode } from "./viewMode";
@@ -25,7 +26,7 @@ interface Step {
 
 const pressed = (input: Input, ...codes: string[]) => codes.some((c) => input.keys.has(c));
 
-const STEPS: Step[] = [
+const KEY_STEPS: Step[] = [
   { mode: "chase", title: "Steer the jet", text: "Move the mouse. The jet banks and follows your aim.", keys: ["MOUSE"], focus: ["steer"], done: (i) => i.mouse > 500 },
   { mode: "chase", title: "Afterburner", text: "Hold SPACE to light the afterburners.", keys: ["SPACE"], focus: ["burner"], done: () => fighterFrame.burner > 0.9 },
   { mode: "chase", title: "Throttle", text: "Press W to speed up or S to brake into a tighter turn.", keys: ["W", "S"], focus: ["throttle"], done: (i) => pressed(i, "KeyW", "KeyS") },
@@ -40,6 +41,24 @@ const STEPS: Step[] = [
   { mode: "aerial", title: "Drone weapons", text: "Left click to fire from the drone.", keys: ["LMB"], focus: ["fire"], done: (i) => i.fired > 0 },
   { mode: "aerial", title: "Back to the jet", text: "Press V to return to fighter view.", keys: ["V"], focus: ["view"], done: () => getViewMode() === "chase" },
 ];
+
+// The same lessons worded for the on-screen controls.
+const TOUCH_TEXT: Record<string, string> = {
+  "Steer the jet": "Drag your thumb on the left side of the screen to steer.",
+  Afterburner: "Hold BOOST to light the afterburners.",
+  Throttle: "Hold BRAKE to slow down for a tighter turn.",
+  Roll: "Tap a ROLL button to roll the jet.",
+  Aerobatics: "Tap LOOP for a loop or REVERSE to turn around.",
+  Cannon: "Hold FIRE to shoot the cannon.",
+  Missile: "Tap MISSILE, then tap LAUNCH.",
+  Flares: "Tap FLARES. They decoy enemy missiles.",
+  "Drone view": "Tap the drone button to switch to the drone camera.",
+  "Look around": "Drag one finger across the screen to scan the ground.",
+  Zoom: "Pinch with two fingers, or tap + and −.",
+  "Drone weapons": "Hold FIRE to shoot from the drone.",
+  "Back to the jet": "Tap the jet button to return to fighter view.",
+};
+const STEPS = IS_TOUCH ? KEY_STEPS.map((s) => ({ ...s, text: TOUCH_TEXT[s.title] ?? s.text })) : KEY_STEPS;
 
 const FREE_PRACTICE_MS = 12000;
 const RETRY_MS = 30000;
@@ -141,12 +160,22 @@ const Training = ({ onFight }: { onFight: () => void }) => {
     setControlFocus(step.focus);
     setCleared(false);
     input.current = freshInput();
+    touchInput.steered = touchInput.zoomed = touchInput.shots = 0;
     if (step.title === "Cannon" || step.title === "Drone weapons") combatState.weapon = "gun";
     if (step.title === "Missile") combatState.rocketReadyAt = 0;
     combatState.autoFire = false;
 
     let next = 0;
     const timer = window.setInterval(() => {
+      if (IS_TOUCH) {
+        const i = input.current;
+        i.mouse += touchInput.steered;
+        i.wheel += touchInput.zoomed;
+        i.fired += touchInput.shots;
+        touchInput.steered = touchInput.zoomed = touchInput.shots = 0;
+        if (touchInput.brake) i.keys.add("KeyS");
+        if (Math.hypot(touchInput.x, touchInput.y) > 0.3) i.mouse += 60;
+      }
       if (next || !step.done(input.current)) return;
       setCleared(true);
       playSeekerSound();
@@ -218,9 +247,13 @@ const Training = ({ onFight }: { onFight: () => void }) => {
         <h3>Try out everything you learned</h3>
         <p>Fly around and experiment with the controls.</p>
         <div className="training-foot">
-          <span>
-            <kbd>ENTER</kbd> I'm ready
-          </span>
+          {IS_TOUCH ? (
+            <button type="button" onClick={() => tapKey("Enter")}>I'm ready</button>
+          ) : (
+            <span>
+              <kbd>ENTER</kbd> I'm ready
+            </span>
+          )}
         </div>
       </div>
     );
@@ -237,9 +270,17 @@ const Training = ({ onFight }: { onFight: () => void }) => {
       </div>
       <h3>{cleared ? "✓ Nice work" : step.title}</h3>
       <p>{step.text}</p>
-      <div className="training-keys">
-        <KeyCaps keys={step.keys} />
-      </div>
+      {!IS_TOUCH && (
+        <div className="training-keys">
+          <KeyCaps keys={step.keys} />
+        </div>
+      )}
+      {IS_TOUCH ? (
+        <div className="training-foot">
+          <button type="button" onClick={() => tapKey("KeyN")}>Next</button>
+          <button type="button" onClick={() => tapKey("KeyK")}>Skip training</button>
+        </div>
+      ) : (
       <div className="training-foot">
         <span>
           <kbd>N</kbd> Next step
@@ -248,6 +289,7 @@ const Training = ({ onFight }: { onFight: () => void }) => {
           <kbd>K</kbd> Skip training
         </span>
       </div>
+      )}
     </div>
   );
 };

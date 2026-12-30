@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTakeoffStage } from "./gamePhase";
 import { fighterFrame } from "./fighterFrame";
 import { jetDestroyed, mission } from "./mission";
+import { IS_TOUCH } from "./touch";
 import "./Takeoff.css";
 
 const HANDOVER_MS = 4000;
@@ -81,9 +82,9 @@ const TakeoffHud = () => {
       <div className="takeoff-bar bottom">
         {stage === "ready" && (
           <div className="takeoff-start">
-            <kbd>SPACE</kbd>
+            {!IS_TOUCH && <kbd>SPACE</kbd>}
             <span>
-              <strong>Hold to throttle up</strong>
+              <strong>{IS_TOUCH ? "Hold the button to throttle up" : "Hold to throttle up"}</strong>
               <div className="takeoff-meter">
                 <div ref={barRef} />
               </div>

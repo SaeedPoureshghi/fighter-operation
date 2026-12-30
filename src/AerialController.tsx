@@ -5,6 +5,7 @@ import { useKeyboardControls } from "@react-three/drei";
 import { combatState } from "./combatState";
 import { isDialogOpen } from "./gamePhase";
 import { FIGHTER_NEAR } from "./fighterFrame";
+import { IS_TOUCH, touchInput } from "./touch";
 import { updateEngineSound } from "./soundEffects";
 import { GROUND_HEIGHT } from "./desertWorld";
 import { aerialTelemetry } from "./viewMode";
@@ -57,6 +58,7 @@ const AerialController = ({ poseRef }: { poseRef: React.MutableRefObject<DronePo
       input.lastY = NaN;
     };
     const onMouseMove = (event: MouseEvent) => {
+      if (IS_TOUCH) return;
       if (document.pointerLockElement === canvas) {
         addDelta(event.movementX, event.movementY);
         return;
@@ -70,7 +72,7 @@ const AerialController = ({ poseRef }: { poseRef: React.MutableRefObject<DronePo
       input.lastY = event.clientY;
     };
     const onMouseDown = (event: MouseEvent) => {
-      if (event.button !== 0 || event.target !== canvas || document.pointerLockElement === canvas) return;
+      if (IS_TOUCH || event.button !== 0 || event.target !== canvas || document.pointerLockElement === canvas) return;
       if (isDialogOpen()) return;
       try {
         const request = canvas.requestPointerLock?.() as Promise<void> | undefined;
@@ -109,6 +111,14 @@ const AerialController = ({ poseRef }: { poseRef: React.MutableRefObject<DronePo
     const s = state.current;
     const input = mouse.current;
 
+    if (IS_TOUCH) {
+      // Dragging pulls the ground along under the finger.
+      input.dx -= touchInput.panX;
+      input.dy -= touchInput.panY;
+      s.targetZoom = THREE.MathUtils.clamp(s.targetZoom * touchInput.zoom, MIN_ZOOM, MAX_ZOOM);
+      touchInput.panX = touchInput.panY = 0;
+      touchInput.zoom = 1;
+    }
     if (keys.up) s.targetZoom = Math.min(MAX_ZOOM, s.targetZoom * (1 + dt * 1.5));
     if (keys.down) s.targetZoom = Math.max(MIN_ZOOM, s.targetZoom / (1 + dt * 1.5));
     s.zoom = damp(s.zoom, s.targetZoom, 8, dt);
@@ -129,6 +139,8 @@ const AerialController = ({ poseRef }: { poseRef: React.MutableRefObject<DronePo
     input.dy = 0;
 
     const keyStep = viewHeight * KEY_PAN_SPEED * dt;
+    forward -= touchInput.y * keyStep;
+    right += touchInput.x * keyStep;
     if (keys.forward) forward += keyStep;
     if (keys.backward) forward -= keyStep;
     if (keys.left || keys.rotateLeft) right -= keyStep;

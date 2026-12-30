@@ -25,8 +25,9 @@ import { createThermalGroundMaterial } from "./thermalGround";
 import { setupConvoys } from "./convoys";
 import Airbase from "./Airbase";
 import Helibase from "./Helibase";
+import { IS_TOUCH } from "./touch";
 
-const FIGHTER_VIEW_RADIUS = 5;
+const FIGHTER_VIEW_RADIUS = IS_TOUCH ? 4 : 5;
 
 interface InfiniteWorldProps {
   poseRef: React.MutableRefObject<DronePose>;

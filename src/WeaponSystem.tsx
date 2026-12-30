@@ -34,6 +34,7 @@ import { MISSION } from "./missionConfig";
 import { destroyHelicopter, getHelicopterTargets, isHelicopter } from "./helicopterState";
 import { hunting } from "./mission";
 import { tipStats } from "./tips";
+import { IS_TOUCH, touchInput } from "./touch";
 import { CombatEffects } from "./combatEffects";
 import { blastSoldier, knockDownSoldier } from "./soldiers";
 import { isAerial } from "./viewMode";
@@ -210,7 +211,7 @@ const WeaponSystem = () => {
     };
     // Left mouse button is the trigger.
     const onMouseDown = (event: MouseEvent) => {
-      if (event.button !== 0 || event.target !== gl.domElement || isDialogOpen()) return;
+      if (IS_TOUCH || event.button !== 0 || event.target !== gl.domElement || isDialogOpen()) return;
       triggerDown.current = true;
       clicked.current = true;
       combatState.firing = true;
@@ -231,6 +232,7 @@ const WeaponSystem = () => {
 
     window.addEventListener("pointerdown", unlockAudio);
     window.addEventListener("pointerup", unlockAudio);
+    window.addEventListener("touchend", unlockAudio);
     document.addEventListener("visibilitychange", onVisibilityChange);
     if (navigator.userActivation?.hasBeenActive) unlockAudio();
     return () => {
@@ -240,6 +242,7 @@ const WeaponSystem = () => {
       window.removeEventListener("blur", release);
       window.removeEventListener("pointerdown", unlockAudio);
       window.removeEventListener("pointerup", unlockAudio);
+      window.removeEventListener("touchend", unlockAudio);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       disposeAudio();
     };
@@ -406,7 +409,8 @@ const WeaponSystem = () => {
   const findCrosshairLock = (weapon: WeaponType, spare = false) => {
     let best: { item: ArmyItem; distance: number } | null = null;
     const rocket = weapon === "rocket";
-    const lockRadius = rocket ? ROCKET_LOCK_RADIUS : GUN_LOCK_RADIUS;
+    // Touch aiming is coarser, so the lock is more forgiving.
+    const lockRadius = (rocket ? ROCKET_LOCK_RADIUS : GUN_LOCK_RADIUS) * (IS_TOUCH ? 1.6 : 1);
     const maxRange = weaponRange(weapon);
     const lockRange = isAerial() ? null : FIGHTER_LOCK_RANGE[weapon];
 
@@ -755,6 +759,12 @@ const WeaponSystem = () => {
     combatState.lockedId = aimed?.item.id ?? "";
     combatState.lockedRange = aimed ? armyCenter(aimed.item).distanceTo(camera.position) : 0;
 
+    if (IS_TOUCH) {
+      triggerDown.current = touchInput.fire;
+      clicked.current = touchInput.firePressed;
+      touchInput.firePressed = false;
+      combatState.firing = touchInput.fire;
+    }
     // Auto mode drives the gun on its own, whichever weapon is selected.
     if (isDialogOpen() || safe) {
       triggerDown.current = false;

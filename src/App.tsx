@@ -29,6 +29,9 @@ import { HELIBASE, ZONE } from "./roads";
 import MissionLayer from "./MissionLayer";
 import MissionHud from "./MissionHud";
 import PauseMenu from "./PauseMenu";
+import TouchControls from "./TouchControls";
+import { IS_TOUCH } from "./touch";
+import "./Mobile.css";
 import MissionResult from "./MissionResult";
 import { holdAudio } from "./soundEffects";
 import { combatState } from "./combatState";
@@ -162,7 +165,7 @@ function App(props: Props) {
 
   return (
     <>
-      <Canvas onCreated={() => setIsCanvasLoaded(true)} dpr={1}>
+      <Canvas onCreated={() => setIsCanvasLoaded(true)} dpr={IS_TOUCH ? [1, 1.25] : 1} gl={IS_TOUCH ? { antialias: false, powerPreference: "high-performance" } : undefined}>
         <KeyboardControls
           map={[
             { name: "forward", keys: ["ArrowUp", "KeyW"] },
@@ -209,7 +212,7 @@ function App(props: Props) {
       {isCanvasLoaded && <CombatHud />}
       {isCanvasLoaded && !aerial && <ThreatHud />}
       {isCanvasLoaded && <SoundControls menu={started} />}
-      {isCanvasLoaded && props.started && <ControlsPanel />}
+      {isCanvasLoaded && props.started && (IS_TOUCH ? <TouchControls /> : <ControlsPanel />)}
       {isCanvasLoaded && props.started && !combat && <Training onFight={resetPose} />}
       {isCanvasLoaded && props.started && combat && <TakeoffHud />}
       {isCanvasLoaded && props.started && combat && <MissionHud />}
