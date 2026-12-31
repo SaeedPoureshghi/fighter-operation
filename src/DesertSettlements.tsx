@@ -8,12 +8,14 @@ import { PreparedModel, prepareModel } from "./modelPrep";
 import { applyRunAnimation } from "./soldierAnimation";
 import { nearRoad } from "./roads";
 import { Soldier, activateSoldiers, updateSoldiers } from "./soldiers";
+import Camps from "./Camps";
 import armyGeometry from "./assets/army.simplified.json";
 import buildingGeometry from "./assets/building.simplified.json";
 import { combatState } from "./combatState";
 import { worldScale } from "./worldScale";
 import { useGamePhase } from "./gamePhase";
 import { activateLaunchers, findRoof } from "./airDefense";
+import Yards from "./Yards";
 
 const BUILDING_URL = `${import.meta.env.BASE_URL}models/building.glb`;
 const ARMY_URL = `${import.meta.env.BASE_URL}models/army.glb`;
@@ -31,6 +33,13 @@ const Buildings = ({ plots, size }: { plots: BuildingPlot[]; size: number }) => 
   const gltf = useGLTF(BUILDING_URL) as unknown as GLTF;
   const prepared = useMemo(() => prepareModel(gltf, buildingGeometry), [gltf]);
   const roof = useMemo(() => findRoof(prepared.geometry), [prepared]);
+
+  // Width and depth of the house for one unit of its height.
+  const footprint = useMemo(() => {
+    prepared.geometry.computeBoundingBox();
+    const box = prepared.geometry.boundingBox as THREE.Box3;
+    return new THREE.Vector2(box.max.x - box.min.x, box.max.z - box.min.z).divideScalar(prepared.height);
+  }, [prepared]);
 
   useEffect(() => {
     activateLaunchers(plots, roof, prepared.height, size);
@@ -64,7 +73,12 @@ const Buildings = ({ plots, size }: { plots: BuildingPlot[]; size: number }) => 
   );
 
   if (mesh.count === 0) return null;
-  return <primitive object={mesh} />;
+  return (
+    <>
+      <primitive object={mesh} />
+      <Yards plots={plots} footprint={footprint} size={size} />
+    </>
+  );
 };
 
 const pivot = new THREE.Vector3();
@@ -173,6 +187,7 @@ const SettlementModels = ({ plots, escort = false }: DesertSettlementsProps) => 
     <group name="settlements">
       <Buildings plots={buildings} size={worldScale().building} />
       <Soldiers plots={army} obstacles={buildings} escort={escort} />
+      <Camps />
     </group>
   );
 };

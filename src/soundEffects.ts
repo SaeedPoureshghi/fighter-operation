@@ -6,6 +6,9 @@ type SoundName =
   | "explosion"
   | "crackle"
   | "thud"
+  | "gearDown"
+  | "touchdown"
+  | "rollout"
   | "flarePop"
   | "flareBurn"
   | "lockBeep"
@@ -15,8 +18,7 @@ type SoundName =
   | "vulcanTail"
   | "missile"
   | "seeker"
-  | "shellPop"
-  | "afterburner";
+  | "shellPop";
 
 interface PlayOptions {
   volume?: number;
@@ -207,41 +209,79 @@ const renderFlyby = () => {
   });
 };
 
-// Seamless one-second loop of a rotary cannon: rounds so fast they merge into a tearing buzz.
-const VULCAN_RATE = 90;
+// A resonant band, for the ring of the gun and the airframe around it.
+const createResonator = (frequency: number, decay: number) => {
+  const r = Math.exp(-1 / (decay * SAMPLE_RATE));
+  const w = (2 * Math.PI * frequency) / SAMPLE_RATE;
+  const a = 2 * r * Math.cos(w);
+  // Scaled so the resonance itself has unity gain.
+  const input = (1 - r) * 2 * Math.sin(w);
+  let y1 = 0;
+  let y2 = 0;
+  return (x: number) => {
+    const y = x * input + a * y1 - r * r * y2;
+    y2 = y1;
+    y1 = y;
+    return y;
+  };
+};
+
+// Seamless one-second loop of a heavy rotary cannon, 70 rounds a second. Every round is a
+// sharp crack and a deep thump, fused into a hard, growling "BRRRT".
+const VULCAN_RATE = 70;
 const renderVulcan = () => {
   const period = SAMPLE_RATE / VULCAN_RATE;
   const data = new Float32Array(SAMPLE_RATE);
-  let body = 0;
-  let low = 0;
+  const chest = createResonator(150, 0.009);
+  const receiver = createResonator(480, 0.003);
+  const metal = createResonator(1400, 0.0013);
+  let bright = 0;
+  let edge = 0;
+  let gas = 0;
   let level = 1;
+  let peak = 0;
   // Run twice so the filters settle and the loop point is clean.
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < data.length; i++) {
       const k = (i % period) / period;
-      if (i % period === 0) level = 0.8 + Math.random() * 0.2;
+      const tau = (i % period) / SAMPLE_RATE;
+      if (i % period === 0) level = 0.85 + Math.random() * 0.15;
       const white = noise();
-      body += lowPass(600 + 3500 * Math.exp(-k * 5)) * (white - body);
-      low += lowPass(220) * (white - low);
-      const t = i / SAMPLE_RATE;
-      const pulse = Math.exp(-k * 4) * level;
-      const buzz = Math.sin(2 * Math.PI * VULCAN_RATE * t) * 0.5 + Math.sin(2 * Math.PI * VULCAN_RATE * 2 * t) * 0.25;
-      const whine = Math.sin(2 * Math.PI * 1080 * t) * 0.03;
-      data[i] = Math.tanh((body * pulse * 3 + low * pulse * 4 + buzz * 0.7 + whine) * 1.6) * 0.9;
+      const shot = white * Math.exp(-k * 9) * level;
+      bright += lowPass(5200) * (shot - bright);
+      edge += lowPass(900) * (bright - edge);
+      gas += lowPass(320) * (white - gas);
+      const kick = Math.sin(2 * Math.PI * 95 * tau) * Math.exp(-tau / 0.007) * level;
+      // The first instant of each round carries the snap.
+      const snap = Math.exp(-k * 28) * level;
+      const ring = chest(shot + snap) * 9 + receiver(shot) * 16 + metal(shot) * 14;
+      const roar = gas * (0.3 + Math.exp(-k * 3) * 0.8);
+      // The hydraulic drive turning the barrels, only just audible.
+      const drive = Math.sin((2 * Math.PI * 1300 * i) / SAMPLE_RATE) * 0.025;
+      data[i] = Math.tanh(((bright - edge) * 3.2 + ring + kick * 0.45 + roar + snap * 0.6 + drive) * 0.9);
     }
   }
+  for (const v of data) peak = Math.max(peak, Math.abs(v));
+  for (let i = 0; i < data.length; i++) data[i] *= 0.95 / peak;
   return data;
 };
 
-// Barrels spinning down and the echo rolling off after a burst.
+// The barrels winding down while the report of the burst rolls back off the ground.
 const renderVulcanTail = () => {
   let phase = 0;
   let low = 0;
-  return render(0.9, (t) => {
-    phase += (VULCAN_RATE * (0.25 + 0.75 * Math.exp(-t / 0.15))) / SAMPLE_RATE;
-    low += lowPass(500) * (noise() - low);
-    const spin = Math.exp(-(phase % 1) * 5) * Math.exp(-t / 0.12);
-    return Math.tanh((low * (spin * 3 + Math.exp(-t / 0.3) * 1.5)) * 1.5);
+  let far = 0;
+  let spin = 0;
+  return render(1.1, (t) => {
+    const white = noise();
+    low += lowPass(420) * (white - low);
+    far += lowPass(160) * (white - far);
+    phase += (VULCAN_RATE * Math.exp(-t / 0.12)) / SAMPLE_RATE;
+    spin += (2 * Math.PI * (250 + 1050 * Math.exp(-t / 0.2))) / SAMPLE_RATE;
+    const last = Math.exp(-(phase % 1) * 6) * Math.exp(-t / 0.07);
+    const echo = far * Math.min(1, t / 0.08) * Math.exp(-t / 0.35) * 5;
+    const whine = Math.sin(spin) * Math.exp(-t / 0.18) * 0.06;
+    return Math.tanh((low * last * 5 + echo + whine) * 1.4);
   });
 };
 
@@ -292,26 +332,83 @@ const renderShellPop = () => {
   });
 };
 
-// Deep thump and swelling roar as the afterburners light.
-const renderAfterburner = () => {
-  const thump = createThump(120, 38, 0.12);
+// Hydraulics pushing the landing gear out, ending with the clunk of the locks.
+const GEAR_LOCK = 1.5;
+const renderGearDown = () => {
+  const clunk = createThump(190, 60, 0.04);
   let low = 0;
-  let mid = 0;
-  let mid2 = 0;
-  return render(1.8, (t) => {
+  let phase = 0;
+  return render(2, (t) => {
     const white = noise();
-    low += lowPass(160) * (white - low);
-    const cutoff = lowPass(400 + 1800 * Math.min(1, t / 0.4));
-    mid += cutoff * (white - mid);
-    mid2 += lowPass(200) * (mid - mid2);
-    const swell = Math.min(1, t / 0.25) * Math.exp(-Math.max(0, t - 0.3) / 0.6);
-    const kick = thump(t) * Math.exp(-t / 0.25) * Math.min(1, t / 0.01);
-    return Math.tanh((kick * 1.1 + (low * 6 + (mid - mid2) * 1.8) * swell) * 1.4);
+    low += lowPass(900) * (white - low);
+    phase += (2 * Math.PI * (380 + 140 * Math.min(1, t / 0.5))) / SAMPLE_RATE;
+    const running = Math.min(1, t / 0.15) * (t < GEAR_LOCK ? 1 : Math.exp(-(t - GEAR_LOCK) / 0.05));
+    const motor = (Math.sin(phase) * 0.12 + Math.sin(phase * 2.01) * 0.05 + low * 0.6) * running;
+    const u = t - GEAR_LOCK;
+    const lock = u < 0 ? 0 : (clunk(u) * 1.2 + white * 0.4 * Math.exp(-u / 0.012)) * Math.exp(-u / 0.09);
+    return Math.tanh((motor + lock) * 1.3);
+  });
+};
+
+// The main wheels bite one after the other with a screech, then the nose wheel follows.
+const NOSE_TOUCH = 1.3;
+const WHEELS = [
+  { at: 0, strength: 1, pitch: 1500 },
+  { at: 0.11, strength: 0.85, pitch: 1750 },
+  { at: NOSE_TOUCH, strength: 0.5, pitch: 2100 },
+];
+const renderTouchdown = () => {
+  const wheels = WHEELS.map((w) => ({
+    ...w,
+    thump: createThump(130, 42, 0.05),
+    tone: createResonator(w.pitch, 0.004),
+    phase: 0,
+  }));
+  return render(2.2, (t) => {
+    const white = noise();
+    let sum = 0;
+    for (const w of wheels) {
+      const u = t - w.at;
+      if (u < 0) continue;
+      // Rubber spinning up to speed: a squeal that falls in pitch as the tyre grips.
+      w.phase += (2 * Math.PI * w.pitch * (0.7 + 0.3 * Math.exp(-u / 0.08)) * (1 + white * 0.04)) / SAMPLE_RATE;
+      const screech = (w.tone(white) * 9 + Math.sin(w.phase) * 0.35) * Math.min(1, u / 0.008) * Math.exp(-u / 0.13);
+      const impact = w.thump(u) * Math.exp(-u / 0.11) * 1.3;
+      sum += (screech + impact) * w.strength;
+    }
+    return Math.tanh(sum * 1.4);
+  });
+};
+
+// Tyres drumming along the runway, the joints slowing down as the jet brakes to a stop.
+const ROLL_SECONDS = 5.6;
+const renderRollout = () => {
+  const joint = createThump(95, 45, 0.02);
+  let low = 0;
+  let grain = 0;
+  let travelled = 0;
+  let since = 1;
+  return render(ROLL_SECONDS, (t) => {
+    const white = noise();
+    low += lowPass(170) * (white - low);
+    grain += lowPass(1100) * (white - grain);
+    const speed = Math.max(0, 1 - t / ROLL_SECONDS);
+    travelled += (speed * 8) / SAMPLE_RATE;
+    since += 1 / SAMPLE_RATE;
+    if (travelled >= 1) {
+      travelled -= 1;
+      since = 0;
+    }
+    const bump = joint(since) * Math.exp(-since / 0.035) * 0.7;
+    const roll = (low * 4 + grain * 0.35) * Math.pow(speed, 0.7) + bump * Math.min(1, speed * 4);
+    return Math.tanh(roll * Math.min(1, t / 0.2) * 1.2);
   });
 };
 
 const renderers: Record<SoundName, () => Float32Array> = {
-  afterburner: renderAfterburner,
+  gearDown: renderGearDown,
+  touchdown: renderTouchdown,
+  rollout: renderRollout,
   vulcan: renderVulcan,
   vulcanTail: renderVulcanTail,
   missile: renderMissile,
@@ -645,23 +742,6 @@ export const playRadio = (buffer: AudioBuffer) => {
   return true;
 };
 
-// Ignition of the afterburners, on the engine channel.
-export const playAfterburnerSound = () => {
-  const buffer = buffers.afterburner;
-  if (!context || !droneOutput || !buffer || !settings.drone || context.state !== "running") return;
-  const source = context.createBufferSource();
-  source.buffer = buffer;
-  const gain = context.createGain();
-  gain.gain.value = 0.6;
-  source.connect(gain);
-  gain.connect(droneOutput);
-  source.onended = () => {
-    source.disconnect();
-    gain.disconnect();
-  };
-  source.start();
-};
-
 // throttle runs from 0 (idle) to 1; burner is afterburner strength from 0 to 1.
 export const updateEngineSound = (throttle: number, burner = 0) => {
   if (!context || !engine || !settings.drone) return;
@@ -739,11 +819,11 @@ export const setVulcanFiring = (firing: boolean) => {
     source.buffer = buffer;
     source.loop = true;
     // The barrels take a moment to spin up to full rate.
-    source.playbackRate.setValueAtTime(0.6, now);
-    source.playbackRate.linearRampToValueAtTime(1, now + 0.12);
+    source.playbackRate.setValueAtTime(0.75, now);
+    source.playbackRate.linearRampToValueAtTime(1, now + 0.1);
     const gain = context.createGain();
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.4, now + 0.03);
+    gain.gain.linearRampToValueAtTime(0.55, now + 0.015);
     source.connect(gain);
     gain.connect(output);
     source.onended = () => {
@@ -759,7 +839,14 @@ export const setVulcanFiring = (firing: boolean) => {
   vulcan.gain.gain.setTargetAtTime(0, now, 0.02);
   vulcan.source.stop(now + 0.12);
   vulcan = null;
-  play("vulcanTail", { volume: 0.3 });
+  play("vulcanTail", { volume: 0.4 });
+};
+
+export const playGearSound = () => play("gearDown", { volume: 0.55 });
+
+export const playTouchdownSound = () => {
+  play("touchdown", { volume: 0.9 });
+  play("rollout", { volume: 0.6, delay: 0.1 });
 };
 
 export const playMissileLaunchSound = () => play("missile", { volume: 0.85, rate: vary(0.04) });

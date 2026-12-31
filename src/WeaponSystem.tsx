@@ -569,7 +569,7 @@ const WeaponSystem = () => {
     lock.progress = progress;
     lock.id = shot.mesh.id;
     lock.label = vehicle
-      ? vehicle.kind.toUpperCase()
+      ? `${vehicle.parked ? "PARKED " : ""}${vehicle.kind.toUpperCase()}`
       : launcher
         ? isBandit(launcher) ? "MIRAGE" : isHelicopter(launcher) ? "HELICOPTER" : "SAM SITE"
         : item
@@ -767,8 +767,8 @@ const WeaponSystem = () => {
       : army.concat(vehicles, getLaunchers());
 
     const weapon = combatState.weapon;
-    // Weapons are safe once the objectives are done.
-    const safe = isReturning() || getTakeoffStage() === "ended";
+    // Weapons stay live on the way home; only the end of the flight makes them safe.
+    const safe = getTakeoffStage() === "ended";
     const auto = combatState.autoFire;
     const aimed = safe ? null : findCrosshairLock(weapon, auto && weapon === "gun");
     combatState.locked = !!aimed;

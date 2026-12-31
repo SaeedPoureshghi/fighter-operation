@@ -243,7 +243,7 @@ export const buildAirbaseGeometry = () => {
   // Support vehicles.
   const place = (kind: "truck" | "jeep" | "apc", x: number, z: number, ry: number) => {
     const g = buildVehicleGeometry(kind, false);
-    g.scale(0.4, 0.4, 0.4).rotateY(ry).translate(x, 0.3, z);
+    g.scale(0.25, 0.25, 0.25).rotateY(ry).translate(x, 0.3, z);
     k.parts.push(g);
   };
   place("truck", 170, -420, 0.4);

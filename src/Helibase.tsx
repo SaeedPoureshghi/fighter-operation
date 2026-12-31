@@ -83,7 +83,7 @@ const buildBase = () => {
     k.box(s, s * 0.8, s * 1.3, rng() < 0.5 ? OLIVE : 0x8a6a44, cx + rng() * 24, 0, cz + rng() * 24, rng());
   }
   const [tx, tz] = at(2.0, 190);
-  k.parts.push(buildVehicleGeometry("truck", false).scale(0.4, 0.4, 0.4).rotateY(1).translate(tx, 0, tz));
+  k.parts.push(buildVehicleGeometry("truck", false).scale(0.25, 0.25, 0.25).rotateY(1).translate(tx, 0, tz));
   return k.build();
 };
 

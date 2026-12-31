@@ -9,7 +9,7 @@ import { getActiveSoldiers } from "./soldiers";
 import { getHostageVehicle, getVehicles } from "./convoys";
 import { combatState } from "./combatState";
 import { getLaunchers } from "./airDefense";
-import { LAND_LIMIT, coastX, inland } from "./coast";
+import { LAND_LIMIT, coastX, islandOutline, inland } from "./coast";
 import { returnGuide } from "./returnGuide";
 import { isAerial } from "./viewMode";
 import { AIRBASE, RUNWAY } from "./airbaseLayout";
@@ -78,6 +78,14 @@ const WorldMap = ({ poseRef, openable = false }: WorldMapProps) => {
         context.closePath();
         context.fillStyle = "#3f86a8";
         context.fill();
+
+        context.beginPath();
+        for (const p of islandOutline()) {
+          context.lineTo(MAP_SIZE / 2 - (p.x - pose.x) * k, MAP_SIZE / 2 - (p.z - pose.z) * k);
+        }
+        context.closePath();
+        context.fillStyle = "#c4a46a";
+        context.fill();
       }
 
       const drawDot = (plot: { x: number; z: number }) => {
@@ -143,7 +151,7 @@ const WorldMap = ({ poseRef, openable = false }: WorldMapProps) => {
       context.strokeStyle = "#000";
       context.lineWidth = 1;
       getVehicles().forEach((vehicle) => {
-        if (vehicle.wrecked || vehicle.hostageConvoy) return;
+        if (vehicle.wrecked || vehicle.hostageConvoy || vehicle.parked) return;
         const x = clamp(pose.x - vehicle.x);
         const y = clamp(pose.z - vehicle.z);
         context.fillRect(x - 2.5, y - 2.5, 5, 5);

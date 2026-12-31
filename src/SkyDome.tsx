@@ -38,8 +38,8 @@ const SkyDome = () => {
     () =>
       new THREE.ShaderMaterial({
         uniforms: {
-          topColor: { value: new THREE.Color("#3d7ec4") },
-          horizonColor: { value: new THREE.Color("#d7e7f4") },
+          topColor: { value: new THREE.Color("#3a74b4") },
+          horizonColor: { value: new THREE.Color("#ead9bd") },
           sunColor: { value: new THREE.Color("#fff3c4") },
           sunDirection: { value: new THREE.Vector3(0.45, 0.72, 0.28) },
         },

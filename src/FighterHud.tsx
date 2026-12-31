@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ROCKET_COOLDOWN_MS, combatState } from "./combatState";
-import { AFTERBURNER_SPEED, fighterFrame } from "./fighterFrame";
+import { AFTERBURNER_SPEED, fighterFrame, FEET_PER_UNIT } from "./fighterFrame";
 import { returnGuide } from "./returnGuide";
 
 const GUIDE_TITLES = { inbound: "PROCEED TO CONVOY", return: "RETURN TO COMBAT ZONE", home: "RETURN TO BASE", hunt: "DESTROY THE HELICOPTER", bandit: "SHOOT DOWN THE FIGHTERS" };
@@ -83,7 +83,7 @@ const FighterHud = () => {
 
       // Display-only conversions to knots and feet.
       setText(speedRef.current, `${Math.round(fighterFrame.speed * 1.8)}`);
-      setText(altRef.current, `${Math.round(fighterFrame.altitude * 6)}`);
+      setText(altRef.current, `${Math.round(fighterFrame.altitude * FEET_PER_UNIT)}`);
       const heading = ((((-fighterFrame.heading * 180) / Math.PI) % 360) + 360) % 360;
       setText(hdgRef.current, String(Math.round(heading) % 360).padStart(3, "0"));
       if (throttleRef.current) {

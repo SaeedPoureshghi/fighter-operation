@@ -9,13 +9,13 @@ import { announce, hunting, radioCall } from "./mission";
 import { HELIBASE } from "./roads";
 import { setViewMode } from "./viewMode";
 
-export const BANDIT_LENGTH = 38;
+export const BANDIT_LENGTH = 27;
 
 const HEIGHT = 10;
 const TURN_RATE = 0.75;
 const MAX_BANK = 1.15;
 const MIN_ALTITUDE = 110;
-const MAX_ALTITUDE = 650;
+const MAX_ALTITUDE = 1500;
 // One fighter leads in front of the player as a target while the other attacks from behind.
 // They swap after this long. The last one left does both in turn.
 const LEAD_SECONDS = 14;
@@ -83,7 +83,7 @@ const createBandit = (i: number, x: number, y: number, z: number, heading: numbe
 const spawn = (player: THREE.Vector3) => {
   spawned = true;
   const to = Math.atan2(HELIBASE.x - player.x, HELIBASE.z - player.z);
-  const y = THREE.MathUtils.clamp(player.y, 160, 500);
+  const y = THREE.MathUtils.clamp(player.y, 200, 900);
   for (let i = 0; i < MISSION.bandits; i++) {
     const across = (i - (MISSION.bandits - 1) / 2) * 500;
     const x = player.x + Math.sin(to) * 2600 + Math.cos(to) * across;

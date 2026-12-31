@@ -9,44 +9,38 @@ const noise = new ImprovedNoise();
 const PER_VARIANT = 160;
 const MAX_FOAM = 400;
 
-// Unit rock: radius 1, height 1, with ledges, cracks and a weathered top.
+// Unit rock: radius 1, height 1. A broken, faceted boulder with a wide foot and a wet waterline.
 const buildRock = (seed: number, taper: number) => {
-  let g: THREE.BufferGeometry = new THREE.CylinderGeometry(taper, 1, 1, 18, 16, false).translate(0, 0.5, 0);
+  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 4);
   g.deleteAttribute("normal");
   g.deleteAttribute("uv");
   g = mergeVertices(g);
   const pos = g.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
-  const dark = new THREE.Color(0x7a6452);
-  const light = new THREE.Color(0xc4a888);
-  const wet = new THREE.Color(0x3a3430);
-  const moss = new THREE.Color(0x6d7a44);
+  const dark = new THREE.Color(0x665a4e);
+  const light = new THREE.Color(0xae977a);
+  const wet = new THREE.Color(0x342f2a);
+  const moss = new THREE.Color(0x6d7446);
+  const p = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const r = Math.hypot(x, z);
-    const a = Math.atan2(z, x);
-    const ca = Math.cos(a);
-    const sa = Math.sin(a);
-    const big = noise.noise(ca * 1.3 + seed, y * 1.5, sa * 1.3);
-    const fine = noise.noise(ca * 4 + seed, y * 6, sa * 4);
-    const crack = Math.abs(noise.noise(ca * 2.5 - seed, y * 0.6, sa * 2.5));
-    const ledge = Math.sin(y * 22 + big * 3) * 0.04;
-    const k = 1 + big * 0.45 + fine * 0.15 + ledge - Math.max(0, 0.12 - crack) * 1.5;
-    // Flare at the base and round off the crown.
-    const flare = 1 + 0.35 * Math.max(0, 1 - y * 4);
-    const crown = y > 0.85 ? 1 - (y - 0.85) * 2.2 : 1;
-    const s = r > 1e-3 ? k * flare * crown : 1;
-    const lift = noise.noise(x * 1.5 + seed, 3.3, z * 1.5) * 0.12 * y;
-    pos.setXYZ(i, x * s, y + lift, z * s);
+    p.fromBufferAttribute(pos, i);
+    const big = noise.noise(p.x * 1.4 + seed, p.y * 1.4, p.z * 1.4);
+    const mid = noise.noise(p.x * 3.1 - seed, p.y * 3.1, p.z * 3.1);
+    const fine = noise.noise(p.x * 7 + seed, p.y * 7, p.z * 7);
+    // Ridged noise cuts sharp gullies and flat faces.
+    const crack = Math.abs(noise.noise(p.x * 2.2, p.y * 0.9 + seed, p.z * 2.2));
+    const k = 1 + big * 0.55 + mid * 0.28 + fine * 0.1 - Math.max(0, 0.14 - crack) * 1.6;
+    const y = THREE.MathUtils.clamp((p.y + 1) / 2, 0, 1);
+    const width = k * (1.25 - y * (1.25 - taper) * 0.8);
+    const top = Math.min(1.05, y * (1 + big * 0.5 + mid * 0.2));
+    pos.setXYZ(i, p.x * width, top, p.z * width);
 
-    const band = Math.sin(y * 30 + big * 4) * 0.5 + 0.5;
-    c.copy(dark).lerp(light, THREE.MathUtils.clamp(0.3 + band * 0.4 + fine * 0.8, 0, 1));
-    if (crack < 0.08) c.multiplyScalar(0.7);
-    c.lerp(wet, 1 - THREE.MathUtils.smoothstep(y, 0.12, 0.3));
-    c.lerp(moss, THREE.MathUtils.smoothstep(y, 0.92, 1) * 0.35);
+    const band = Math.sin(top * 22 + big * 5) * 0.5 + 0.5;
+    c.copy(dark).lerp(light, THREE.MathUtils.clamp(0.2 + band * 0.4 + mid * 0.9 + top * 0.2, 0, 1));
+    if (crack < 0.09) c.multiplyScalar(0.72);
+    c.lerp(wet, 1 - THREE.MathUtils.smoothstep(top, 0.2, 0.4));
+    c.lerp(moss, THREE.MathUtils.smoothstep(top, 0.8, 1) * 0.45);
     c.toArray(colors, i * 3);
   }
   g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
@@ -54,17 +48,26 @@ const buildRock = (seed: number, taper: number) => {
   return g;
 };
 
+// Broken surf around a rock: patchy, and empty in the middle.
 const foamTexture = () => {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 128;
+  canvas.width = canvas.height = 256;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    const g = ctx.createRadialGradient(64, 64, 20, 64, 64, 64);
-    g.addColorStop(0, "rgba(255,255,255,0.9)");
-    g.addColorStop(0.5, "rgba(255,255,255,0.7)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 128, 128);
+    const image = ctx.createImageData(256, 256);
+    for (let y = 0; y < 256; y++) {
+      for (let x = 0; x < 256; x++) {
+        const dx = (x - 128) / 128;
+        const dy = (y - 128) / 128;
+        const r = Math.hypot(dx, dy) + noise.noise(x / 26, y / 26, 0.3) * 0.22;
+        const ring = THREE.MathUtils.smoothstep(r, 0.35, 0.52) * (1 - THREE.MathUtils.smoothstep(r, 0.55, 0.92));
+        const patch = THREE.MathUtils.smoothstep(noise.noise(x / 11, y / 11, 1.7), -0.25, 0.35);
+        const i = (y * 256 + x) * 4;
+        image.data[i] = image.data[i + 1] = image.data[i + 2] = 255;
+        image.data[i + 3] = 255 * ring * patch;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
   }
   return new THREE.CanvasTexture(canvas);
 };
@@ -73,7 +76,7 @@ const dummy = new THREE.Object3D();
 
 const CoastRocks = ({ cz }: { cz: number }) => {
   const { meshes, foam, material, foamMaterial, map } = useMemo(() => {
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     const built = [0.75, 0.55, 0.9, 0.4].map((taper, i) => {
       const mesh = new THREE.InstancedMesh(buildRock(i * 7.3 + 1, taper), mat, PER_VARIANT);
       mesh.count = 0;
@@ -84,7 +87,7 @@ const CoastRocks = ({ cz }: { cz: number }) => {
     const fm = new THREE.MeshBasicMaterial({
       map: tex,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.7,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
@@ -112,8 +115,8 @@ const CoastRocks = ({ cz }: { cz: number }) => {
         // White water lapping around rocks that stand in the sea.
         if (r.x < coastX(r.z) + 10 && foam.count < MAX_FOAM) {
           dummy.position.set(r.x, SEA_LEVEL + 0.5, r.z);
-          dummy.rotation.set(0, 0, 0);
-          dummy.scale.setScalar(r.radius * 1.9);
+          dummy.rotation.set(0, r.rotation, 0);
+          dummy.scale.set(r.radius * 2.6, 1, r.radius * 2.2);
           dummy.updateMatrix();
           foam.setMatrixAt(foam.count++, dummy.matrix);
         }

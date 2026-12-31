@@ -63,6 +63,8 @@ const Sun = ({ intensity, shadows }: { intensity: number; shadows: boolean }) =>
       ref={light}
       position={[180, 220, 80]}
       intensity={intensity}
+      // Warm sun by day; the thermal view stays neutral.
+      color={shadows ? "#ffe8c4" : "#ffffff"}
       castShadow={shadows}
       shadow-mapSize={[MAP_SIZE, MAP_SIZE]}
       shadow-camera-left={-SHADOW_SPAN / 2}

@@ -4,9 +4,9 @@ import * as THREE from "three";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { DronePose } from "./WorldMap";
+import { createFarGroundMaterial } from "./groundMaterial";
 import { COAST_GLSL, SEA_LEVEL } from "./coast";
-import { HELIBASE } from "./roads";
-import { AIRBASE, RUNWAY_START } from "./airbaseLayout";
+import { RUNWAY_START } from "./airbaseLayout";
 
 interface DistantMountainsProps {
   poseRef: React.MutableRefObject<DronePose>;
@@ -24,9 +24,9 @@ const FLOOR_HEIGHT = -2;
 const FLOOR_RADIUS = 60000;
 // The ranges stay fixed while the pilot is within this distance of their anchor.
 // Beyond it the anchor is towed along, so the mountains can never be reached.
-const FREE_RADIUS = 14000;
-// Midway between the airbase and the helicopter base, so the whole play area sits inside the ranges.
-const HOME = { x: (HELIBASE.x + AIRBASE.x) / 2, z: (HELIBASE.z + AIRBASE.z) / 2 };
+const FREE_RADIUS = 11000;
+// The middle of the mainland play area, so all of it sits inside the ranges.
+const HOME = { x: 7400, z: -1000 };
 
 const ROCK_DARK = srgb(96, 72, 58);
 const ROCK_MID = srgb(138, 106, 84);
@@ -34,7 +34,7 @@ const ROCK_LIGHT = srgb(180, 148, 118);
 const SCREE = srgb(166, 136, 104);
 const SUN = new THREE.Vector3(180, 220, 80).normalize();
 // Raw output color of the sky dome at the horizon.
-const HORIZON = new THREE.Color("#d7e7f4");
+const HORIZON = new THREE.Color("#ead9bd");
 
 // Sharp crests separated by smooth valleys.
 const ridged = (x: number, z: number, seed: number, octaves: number) => {
@@ -65,7 +65,7 @@ interface RangeSpec {
 
 // Separate ranges at different depths, with open gaps between them.
 // Bearings follow the HUD: 0 is ahead at spawn, 270 is inland.
-const RANGES: RangeSpec[] = [
+const RANGE_SPECS: RangeSpec[] = [
   // Nearer, lower ranges and isolated massifs.
   { from: 318, to: 352, distance: 17000, depth: 5000, height: 1300, seed: 1.3 },
   { from: 262, to: 300, distance: 18500, depth: 5500, height: 1500, seed: 2.7 },
@@ -86,8 +86,10 @@ const RANGES: RangeSpec[] = [
   { from: 10, to: 170, distance: 33500, depth: 9000, height: 3000, seed: 17.4 },
 ];
 
+const RANGES = RANGE_SPECS.map((r) => ({ ...r, height: r.height * 1.25 }));
+
 const createRange = ({ from, to, distance: base, depth, height, seed }: RangeSpec) => {
-  const distance = base + 6000;
+  const distance = base + 1500;
   const span = degToRad(to - from);
   const length = span * distance;
   const along = Math.max(40, Math.round(length / 220));
@@ -179,7 +181,7 @@ const HAZE_GLSL = `
   }
   // Dusty warm haze near the ground, turning to sky color higher up.
   vec3 hazeColor(float height) {
-    return mix(vec3(0.70, 0.72, 0.75), horizon * vec3(0.92, 0.95, 1.02), smoothstep(0.0, 1000.0, height));
+    return mix(vec3(0.78, 0.69, 0.57), horizon * vec3(0.92, 0.95, 1.02), smoothstep(0.0, 1000.0, height));
   }
 `;
 
@@ -198,7 +200,7 @@ const createRockMaterial = () =>
         vLocal = position;
         vec4 world = modelMatrix * vec4(position, 1.0);
         // The ranges sink away toward the coast, leaving the sea horizon open.
-        float keep = smoothstep(800.0, 6000.0, inland(world.xz));
+        float keep = smoothstep(800.0, 6000.0, mainlandInland(world.xz));
         world.y = mix(${(SEA_LEVEL - 150).toFixed(1)}, world.y, keep);
         vWorld = world.xyz;
         gl_Position = projectionMatrix * viewMatrix * world;
@@ -226,45 +228,6 @@ const createRockMaterial = () =>
     `,
   });
 
-// Sand beyond the loaded terrain, fading into the same haze as the mountains.
-const createFloorMaterial = () => {
-  // Pushed back in depth so it never fights with the terrain above it.
-  const material = new THREE.MeshLambertMaterial({
-    color: SAND_COLOR,
-    fog: false,
-    polygonOffset: true,
-    polygonOffsetFactor: 2,
-    polygonOffsetUnits: 8,
-  });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.horizon = { value: HORIZON };
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vFloor;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFloor = (modelMatrix * vec4(position, 1.0)).xyz;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vFloor;\n${COAST_GLSL}\n${HAZE_GLSL}`)
-      .replace(
-        "#include <clipping_planes_fragment>",
-        `#include <clipping_planes_fragment>
-        float floorDist = length(vFloor - cameraPosition);
-        if (inland(vFloor.xz) < mix(150.0, 0.0, smoothstep(4000.0, 6000.0, floorDist))) discard;`
-      )
-      .replace(
-        "#include <fog_fragment>",
-        `#include <fog_fragment>
-        // Matches the scene fog nearby, then eases off so the plain reaches the ranges.
-        float nearFog = 1.0 - exp(-pow(0.00012 * floorDist, 2.0));
-        float farFog = mix(0.3, 0.75, smoothstep(5000.0, 18000.0, floorDist));
-        float toSky = smoothstep(12000.0, 36000.0, floorDist);
-        vec3 floorHaze = mix(vec3(0.718, 0.831, 0.918), hazeColor(0.0), smoothstep(5000.0, 14000.0, floorDist));
-        floorHaze = mix(floorHaze, horizon, toSky);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, floorHaze, max(min(nearFog, farFog), toSky));`
-      );
-  };
-  material.customProgramCacheKey = () => "coast-floor-far";
-  return material;
-};
-
 let cache: THREE.BufferGeometry | null = null;
 // Kept outside the component so the ranges stay put across view switches.
 const anchor = { ...HOME };
@@ -282,7 +245,7 @@ const DistantMountains = ({ poseRef }: DistantMountainsProps) => {
     return cache;
   }, []);
   const material = useMemo(createRockMaterial, []);
-  const floorMaterial = useMemo(createFloorMaterial, []);
+  const floorMaterial = useMemo(() => createFarGroundMaterial(HAZE_GLSL, HORIZON), []);
   useEffect(
     () => () => {
       material.dispose();
@@ -296,7 +259,8 @@ const DistantMountains = ({ poseRef }: DistantMountainsProps) => {
     floorRef.current?.position.set(x, 0, z);
     // Starting on the runway after a long training flight brings the ranges home too.
     if (Math.hypot(x - RUNWAY_START.x, z - RUNWAY_START.z) < 50) Object.assign(anchor, HOME);
-    const dx = x - anchor.x;
+    // Flying out to sea doesn't drag the ranges along: there are none to reach that way.
+    const dx = Math.max(x, 0) - anchor.x;
     const dz = z - anchor.z;
     const d = Math.hypot(dx, dz);
     if (d > FREE_RADIUS) {
@@ -310,7 +274,7 @@ const DistantMountains = ({ poseRef }: DistantMountainsProps) => {
   return (
     <group name="distant-mountains">
       <group ref={floorRef}>
-        <mesh rotation-x={-Math.PI / 2} position-y={FLOOR_HEIGHT} frustumCulled={false} material={floorMaterial}>
+        <mesh name="terrian" rotation-x={-Math.PI / 2} position-y={FLOOR_HEIGHT} frustumCulled={false} material={floorMaterial}>
           <circleGeometry args={[FLOOR_RADIUS, 64]} />
         </mesh>
         <mesh rotation-x={-Math.PI / 2} position-y={SEA_LEVEL - 70} frustumCulled={false}>

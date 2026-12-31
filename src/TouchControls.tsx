@@ -265,7 +265,6 @@ const TouchControls = () => {
       )}
 
       <div className="tc-actions">
-        {!returning && (
           <>
             <Btn className={`tc-fire${hud.missile ? " missile" : ""}${hud.missile && hud.reload ? " cooling" : ""}`} label="Fire" focus={has("fire")} press={() => setFire(true)} release={() => setFire(false)}>
               <Icon d="M12 2v5M12 17v5M2 12h5M17 12h5M12 7a5 5 0 100 10 5 5 0 000-10z" />
@@ -277,7 +276,6 @@ const TouchControls = () => {
             </Btn>
             <Btn className="tc-auto" label="Auto fire" on={hud.auto} press={() => tapKey("KeyA")}>AUTO</Btn>
           </>
-        )}
         {!aerial && (
           <>
             <Btn className="tc-boost" label="Afterburner" focus={has("burner")} press={() => holdKey("Space")} release={() => releaseKey("Space")}>BOOST</Btn>

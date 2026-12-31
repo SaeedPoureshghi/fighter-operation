@@ -4,6 +4,8 @@ import * as THREE from "three";
 import DesertSettlements from "./DesertSettlements";
 import DistantMountains from "./DistantMountains";
 import Vegetation from "./Vegetation";
+import Rocks from "./Rocks";
+import Oases from "./Oases";
 import Clouds from "./Clouds";
 import Sea from "./Sea";
 import CoastRocks from "./CoastRocks";
@@ -55,14 +57,24 @@ const TerrainChunk = ({
     const positions = nextGeometry.attributes.position;
     const originX = cx * CHUNK_SIZE + CHUNK_SIZE / 2;
     const originZ = cz * CHUNK_SIZE + CHUNK_SIZE / 2;
+    const heightAt = coast ? terrainHeightAt : desertHeightAt;
 
     for (let i = 0; i < positions.count; i++) {
-      const heightAt = coast ? terrainHeightAt : desertHeightAt;
       positions.setY(i, heightAt(originX + positions.getX(i), originZ + positions.getZ(i)));
     }
 
     positions.needsUpdate = true;
-    nextGeometry.computeVertexNormals();
+    const normals = nextGeometry.attributes.normal;
+    const normal = new THREE.Vector3();
+    const reach = 8;
+    for (let i = 0; i < positions.count; i++) {
+      const x = originX + positions.getX(i);
+      const z = originZ + positions.getZ(i);
+      normal
+        .set(heightAt(x - reach, z) - heightAt(x + reach, z), 2 * reach, heightAt(x, z - reach) - heightAt(x, z + reach))
+        .normalize();
+      normals.setXYZ(i, normal.x, normal.y, normal.z);
+    }
     nextGeometry.computeBoundingBox();
     nextGeometry.computeBoundingSphere();
     return nextGeometry;
@@ -156,6 +168,8 @@ const InfiniteWorld = ({ poseRef, aerial = false }: InfiniteWorldProps) => {
         <>
           <DistantMountains poseRef={poseRef} />
           <Vegetation chunks={chunks} />
+          <Rocks chunks={chunks} />
+          <Oases />
           <Clouds />
           <Sea />
           <CoastRocks cz={center.cz} />

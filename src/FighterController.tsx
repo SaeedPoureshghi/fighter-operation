@@ -5,8 +5,8 @@ import { useKeyboardControls } from "@react-three/drei";
 import FighterModel from "./FighterModel";
 import Afterburner from "./Afterburner";
 import WingVapor from "./WingVapor";
-import { playAfterburnerSound, playManeuverSound, updateEngineSound } from "./soundEffects";
-import { AFTERBURNER_SPEED, CRUISE_SPEED, FIGHTER_LENGTH, FIGHTER_NEAR, FIGHTER_SCALE, fighterFrame } from "./fighterFrame";
+import { playGearSound, playManeuverSound, playTouchdownSound, updateEngineSound } from "./soundEffects";
+import { AFTERBURNER_SPEED, CRUISE_SPEED, FEET_PER_UNIT, FIGHTER_LENGTH, FIGHTER_NEAR, FIGHTER_SCALE, fighterFrame } from "./fighterFrame";
 import { combatState } from "./combatState";
 import { getTakeoffStage, inCombat, inTakeoff, isDialogOpen, isHolding, setTakeoffStage } from "./gamePhase";
 import { createTakeoff, stepTakeoff, takeoffPosition, takeoffProgress } from "./takeoff";
@@ -30,9 +30,9 @@ interface Props {
 // Speeds in world units per second, angles in radians.
 const FAST_SPEED = 400;
 const BRAKE_SPEED = 190;
-const START_ALTITUDE = 140;
+const START_ALTITUDE = 320;
 const MIN_ALTITUDE = 45;
-const MAX_ALTITUDE = 800;
+const MAX_ALTITUDE = 1500;
 const SOFT_ZONE = 60;
 
 const MOUSE_SENSITIVITY = 0.0024;
@@ -292,10 +292,6 @@ const FighterController = (props: Props) => {
       prevPos.copy(s.position);
       stepTakeoff(auto, dt, input.throttle);
       if (auto.auto) setTakeoffStage("rolling");
-      if (auto.burner > 0.3 && !auto.lit) {
-        auto.lit = true;
-        playAfterburnerSound();
-      } else if (auto.burner < 0.05 && !auto.auto) auto.lit = false;
       takeoffPosition(auto, s.position);
       publish(0, auto.pitch, 0, auto.speed, auto.burner, auto.gear);
       fighterFrame.gForce = 1 + auto.climb * 4;
@@ -330,12 +326,16 @@ const FighterController = (props: Props) => {
       prevPos.copy(s.position);
       const wasAir = land.ground < 0;
       stepLanding(land, dt);
-      if (wasAir && land.ground >= 0) combatState.shake = 0.5;
+      if (wasAir && land.ground >= 0) {
+        combatState.shake = 0.5;
+        playTouchdownSound();
+      }
       s.position.set(land.x, land.y, land.z);
       s.burner = damp(s.burner, 0, 4, dt);
       publish(land.yaw, land.pitch, land.roll, land.speed, s.burner, land.gear);
       fighterFrame.takeoffStep = land.step;
-      updateEngineSound(land.ground < 0 ? 0.25 : 0.05);
+      // Power held on the approach, then the engines spool down through the roll-out.
+      updateEngineSound(land.ground < 0 ? 0.6 : Math.max(0.05, 0.5 - land.ground * 0.08));
       const blend = 1 - smooth(clamp(land.t / 2.5, 0, 1));
       const orbit = land.dir * (land.ground < 0 ? 0.4 : 0.4 + smooth(clamp(land.ground / 5, 0, 1)) * 0.9);
       combatState.shake = damp(combatState.shake, 0, 4, dt);
@@ -396,7 +396,6 @@ const FighterController = (props: Props) => {
     if (keys.backward) targetSpeed = BRAKE_SPEED;
     const burning = input.boost && !keys.backward;
     if (burning && !s.burning) {
-      playAfterburnerSound();
       combatState.shake = Math.max(combatState.shake, 0.25);
     }
     s.burning = burning;
@@ -565,8 +564,7 @@ const FighterController = (props: Props) => {
         crashJet(p, hit);
         return;
       }
-      // The HUD reads six feet to the world unit.
-      const low = p.y * 6 < MISSION.pullUpAltitude;
+      const low = p.y * FEET_PER_UNIT < MISSION.pullUpAltitude;
       mission.pullUp = !looping && (low || collisionAhead(p, fighterFrame.velocity, MISSION.pullUpWarning));
       input.alarm -= dt;
       if (mission.pullUp && input.alarm <= 0) {
@@ -593,6 +591,7 @@ const FighterController = (props: Props) => {
         combatState.autoFire = false;
         if (mission.stage === "returning") radioCall("cleared-land");
         setTakeoffStage("landing");
+        playGearSound();
       }
     }
 

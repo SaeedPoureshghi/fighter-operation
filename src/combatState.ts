@@ -64,7 +64,7 @@ export const ROCKET_LOCK_RADIUS = 0.14;
 // Farthest a target can be locked in the fighter view. Infantry are small,
 // so they drop out sooner than vehicles and launchers.
 export const FIGHTER_LOCK_RANGE = {
-  gun: { infantry: 450, large: 700 },
-  rocket: { infantry: 700, large: 1100 },
+  gun: { infantry: 750, large: 1000 },
+  rocket: { infantry: 1000, large: 1500 },
 };
 export const ROCKET_BLAST_RADIUS = 120;

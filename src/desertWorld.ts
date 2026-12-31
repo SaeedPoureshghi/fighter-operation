@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
-import { HELIBASE, ZONE, nearRoad, outsideZone } from "./roads";
+import { HELIBASE, ZONE, nearRoad, outsideZone, roadDistance } from "./roads";
+import { oasisDistance, wadiAt } from "./landforms";
 import { distanceToAirbase, inAirbaseClearZone } from "./airbaseLayout";
-import { SEA_LEVEL, inland, shoreHeight } from "./coast";
+import { SEA_LEVEL, inland, islandInland, shoreHeight } from "./coast";
 
 export const CHUNK_SIZE = 800;
-export const CHUNK_SEGMENTS = 16;
+export const CHUNK_SEGMENTS = 24;
 export const VIEW_RADIUS = 3;
 export const GROUND_HEIGHT = 4;
 export const MAP_RANGE = 2400;
@@ -43,12 +44,23 @@ export const distanceToBase = (x: number, z: number) =>
 export const nearBase = (x: number, z: number, margin: number) => distanceToBase(x, z) < margin;
 
 export const desertHeightAt = (x: number, z: number) => {
-  const dunes =
+  const ripples =
     noise.noise(x / 280, z / 280, 0.4) * 3.2 +
     noise.noise(x / 90, z / 90, 1.7) * 1.1;
-  // The airbase sits on levelled ground.
+  // Bases, roads and oases sit on levelled ground.
+  const open =
+    THREE.MathUtils.smoothstep(distanceToBase(x, z), 60, 500) *
+    THREE.MathUtils.smoothstep(oasisDistance(x, z), 20, 250);
+  const off = THREE.MathUtils.smoothstep(roadDistance(x, z), 50, 240);
   const flat = THREE.MathUtils.smoothstep(distanceToBase(x, z), 60, 260);
-  return GROUND_HEIGHT + dunes * flat;
+  // Long ridged dunes in some regions, and riverbeds cut between them.
+  const ridge = 1 - Math.abs(noise.noise(x / 620, z / 270, 2.2)) * 1.6;
+  const region = THREE.MathUtils.smoothstep(noise.noise(x / 1900, z / 1900, 5.5), -0.05, 0.3);
+  const wadi = wadiAt(x, z) * off * open;
+  const dunes = Math.max(0, ridge) ** 3 * 60 * region * open * off * (1 - wadiAt(x, z));
+  // The airbase island is low and flat.
+  const island = islandInland(x, z) > -200 ? 0.1 : 1;
+  return Math.max(-1, GROUND_HEIGHT + ripples * flat + (dunes - wadi * 4) * island);
 };
 
 // Ground shape in the fighter view, where the land slopes down into the sea.
@@ -64,13 +76,14 @@ export const chunkKey = (cx: number, cz: number) => `${cx}:${cz}`;
 
 export const worldToChunk = (value: number) => Math.floor(value / CHUNK_SIZE);
 
-// Share of generated buildings that actually appear in the world.
-const SPAWN_DENSITY = 1 / 3;
+// Share of generated settlement houses that actually appear in the world.
+const HOUSE_DENSITY = 0.85;
+// Room for each house and its walled yard.
+const HOUSE_SPACING = 62;
 
 export const generateChunkPlots = (cx: number, cz: number): BuildingPlot[] => {
   const rng = createRng(hashChunk(cx, cz) || 1);
   const keepRng = createRng((hashChunk(cx, cz) ^ 0x9e3779b9) || 1);
-  const keep = () => keepRng() < SPAWN_DENSITY;
   const plots: BuildingPlot[] = [];
   const originX = cx * CHUNK_SIZE;
   const originZ = cz * CHUNK_SIZE;
@@ -85,7 +98,7 @@ export const generateChunkPlots = (cx: number, cz: number): BuildingPlot[] => {
 
     for (let i = 0; i < houseCount; i++) {
       const angle = rng() * Math.PI * 2;
-      const radius = 50 + rng() * 160;
+      const radius = 40 + rng() * 120;
       const plot: BuildingPlot = {
         id: `${cx}:${cz}:building:${i}`,
         x: centerX + Math.cos(angle) * radius,
@@ -94,7 +107,8 @@ export const generateChunkPlots = (cx: number, cz: number): BuildingPlot[] => {
         rotation: rng() * Math.PI * 2,
         kind: "building",
       };
-      if (keep() && !nearBase(plot.x, plot.z, 250) && !inAirbaseClearZone(plot.x, plot.z)) plots.push(plot);
+      const spare = keepRng() < HOUSE_DENSITY && !plots.some((p) => Math.hypot(p.x - plot.x, p.z - plot.z) < HOUSE_SPACING);
+      if (spare && !nearBase(plot.x, plot.z, 250) && !inAirbaseClearZone(plot.x, plot.z) && oasisDistance(plot.x, plot.z) > 60) plots.push(plot);
     }
   }
 

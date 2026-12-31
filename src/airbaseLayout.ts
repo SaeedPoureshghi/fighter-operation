@@ -1,6 +1,6 @@
-// Military airbase south of the combat zone, in open ground between the roads.
-// The runway runs along +Z, toward the convoys. Local coordinates are relative to its center.
-export const AIRBASE = { x: 1240, z: -8580, ground: 4 };
+// Military airbase on its own island, out to sea from the combat zone.
+// The runway runs along +Z. Local coordinates are relative to its center.
+export const AIRBASE = { x: -9000, z: -8580, ground: 4 };
 export const RUNWAY = { length: 1200, width: 64, surface: AIRBASE.ground + 0.4 };
 
 // Footprint of the base in local coordinates.

@@ -102,7 +102,7 @@ const ReturnGuideLayer = ({ poseRef }: { poseRef: React.MutableRefObject<DronePo
       const before = Math.abs(pose.z - AIRBASE.z) - RUNWAY.length / 2;
       const lined = Math.abs(pose.x - AIRBASE.x) < 700 && before > 600 && Math.cos(pose.yaw) * dir > 0.3;
       const goal = approachPoint(dir, lined ? Math.max(0, before - 900) : APPROACH_ENTRY);
-      best = { x: goal.x, y: 150, z: goal.z };
+      best = { x: goal.x, y: 320, z: goal.z };
       bestDistance = Math.max(1, Math.hypot(best.x - pose.x, best.z - pose.z));
       returnGuide.mode = "home";
       returnGuide.inbound = false;
@@ -110,7 +110,7 @@ const ReturnGuideLayer = ({ poseRef }: { poseRef: React.MutableRefObject<DronePo
     } else {
       let nearest = Infinity;
       for (const v of getVehicles()) {
-        if (v.wrecked || v.hostageConvoy) continue;
+        if (v.wrecked || v.hostageConvoy || v.parked) continue;
         const d = Math.hypot(v.x - pose.x, v.z - pose.z);
         if (d < nearest) {
           nearest = d;

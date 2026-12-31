@@ -41,6 +41,8 @@ export interface Vehicle {
   steer: number;
   // Offset behind the head of the convoy at the start.
   slot: number;
+  // Standing empty at a post. Destroying it doesn't count toward the mission.
+  parked?: boolean;
 }
 
 export interface Convoy {
@@ -76,6 +78,10 @@ const HOSTAGE_START = 500;
 
 let convoys: Convoy[] = [];
 let vehicles: Vehicle[] = [];
+const parked = new Map<string, Vehicle>();
+let activeParked: Vehicle[] = [];
+// Convoy vehicles and the parked ones close enough to matter.
+let targets: Vehicle[] = [];
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
@@ -172,13 +178,38 @@ export const setupConvoys = () => {
   const pace = (HOSTAGE_ROAD.length - HOSTAGE_START) / MISSION.hostageJourney;
   convoys.push(createConvoy(enemies, HOSTAGE_ROAD, pace, HOSTAGE_START, 4, true));
   vehicles = convoys.flatMap((c) => c.vehicles);
+  targets = vehicles.concat(activeParked);
+};
+
+// A vehicle left standing, remembered so a wreck stays a wreck.
+export const parkVehicle = (id: string, kind: VehicleKind, x: number, z: number, heading: number) => {
+  let v = parked.get(id);
+  if (!v) {
+    const spec = VEHICLE_SPECS[kind];
+    v = {
+      id, kind, vehicle: true, parked: true,
+      x, y: desertHeightAt(x, z), z, heading,
+      height: spec.height, radius: spec.length * 0.5,
+      speed: 0, run: 1, rest: 0, along: 0, lane: 0, cruise: 0, dir: 1, road: LOOP_ROAD,
+      wrecked: false, wreckTime: 0, twist: 0, twistTarget: 0,
+      jolt: 0, joltTarget: 0, joltPhase: 0, smokeTimer: 0,
+      convoy: -1, hostageConvoy: false, hostage: false, steer: 0, slot: 0,
+    };
+    parked.set(id, v);
+  }
+  return v;
+};
+
+export const setActiveParked = (list: Vehicle[]) => {
+  activeParked = list;
+  targets = vehicles.concat(activeParked);
 };
 
 // Convoys stay hidden and parked until the fight begins.
 const NO_CONVOYS: Convoy[] = [];
 const NO_VEHICLES: Vehicle[] = [];
 export const getConvoys = () => (inCombat() ? convoys : NO_CONVOYS);
-export const getVehicles = () => (inCombat() ? vehicles : NO_VEHICLES);
+export const getVehicles = () => (inCombat() ? targets : NO_VEHICLES);
 export const getHostageVehicle = () => getVehicles().find((v) => v.hostage);
 export const hostageConvoyNear = (x: number, z: number, radius: number) =>
   getVehicles().some((v) => v.hostageConvoy && !v.wrecked && Math.hypot(v.x - x, v.z - z) < radius);
@@ -221,9 +252,14 @@ const updateJolt = (v: Vehicle, dt: number) => {
 };
 
 export const destroyVehicle = (id: string, byBlast: boolean) => {
-  const v = vehicles.find((item) => item.id === id);
+  const v = parked.get(id) ?? vehicles.find((item) => item.id === id);
   if (!v || v.wrecked) return;
   combatState.destroyed.add(id);
+  if (v.parked) {
+    v.wrecked = true;
+    joltVehicle(v, byBlast ? 1 : 0.7, byBlast ? 1 : 0.7);
+    return;
+  }
   recordVehicle(v.hostageConvoy, v.hostage);
   v.wrecked = true;
   // Drift a little off line while rolling to a stop.
@@ -294,6 +330,10 @@ const updateHostageConvoy = (c: Convoy, dt: number, wrecks: Vehicle[]) => {
 
 export const updateConvoys = (dt: number) => {
   if (!inCombat()) return;
+  for (const v of activeParked) {
+    updateJolt(v, dt);
+    if (v.wrecked) v.wreckTime += dt;
+  }
   for (const c of convoys) {
     const wrecks = vehicles.filter((w) => w.wrecked && w.road === c.road);
     if (c.road === HOSTAGE_ROAD) {

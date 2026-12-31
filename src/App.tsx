@@ -106,11 +106,11 @@ function App(props: Props) {
   const [isCanvasLoaded, setIsCanvasLoaded] = useState(false);
   const poseRef = useRef<DronePose>({
     ...(DEBUG_START === "returning"
-      ? { ...approachPoint(-1, 4500), y: 140, yaw: Math.PI }
+      ? { ...approachPoint(-1, 4500), y: 320, yaw: Math.PI }
       : DEBUG_START === "hunt"
-        ? { x: HELIBASE.x - 5000, y: 140, z: HELIBASE.z, yaw: Math.PI / 2 }
+        ? { x: HELIBASE.x - 5000, y: 320, z: HELIBASE.z, yaw: Math.PI / 2 }
         : DEBUG_START
-        ? { x: ZONE.x, y: 140, z: ZONE.z - 3200, yaw: 0 }
+        ? { x: ZONE.x, y: 320, z: ZONE.z - 3200, yaw: 0 }
         : inCombat()
           ? RUNWAY_START
           : TRAINING_SPAWN),
@@ -190,7 +190,7 @@ function App(props: Props) {
                 key={phase}
                 poseRef={poseRef}
               />
-              <fogExp2 attach="fog" args={["#b7d4ea", 0.00012]} />
+              <fogExp2 attach="fog" args={["#d6c6ac", 0.00012]} />
             </>
           )}
           <InfiniteWorld poseRef={poseRef} aerial={aerial} />
@@ -204,7 +204,7 @@ function App(props: Props) {
           <PauseLoop paused={paused} />
           <ReadySignal onReady={props.onReady} />
           <Sun intensity={aerial ? 1.4 : 1.2} shadows={!aerial && !IS_TOUCH} />
-          <ambientLight intensity={aerial ? 1.6 : 0.58} />
+          <ambientLight color={aerial ? "#ffffff" : "#d8e2f2"} intensity={aerial ? 1.6 : 0.62} />
           {aerial && <ThermalView />}
         </KeyboardControls>
       </Canvas>

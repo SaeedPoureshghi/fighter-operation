@@ -7,7 +7,7 @@ const BRAKE = 45;
 const ROTATE_SPEED = 150;
 const LIFTOFF_SPEED = 175;
 const CLIMB_PITCH = 0.2;
-const LEVEL_ALTITUDE = 170;
+const LEVEL_ALTITUDE = 320;
 const { clamp, smoothstep } = THREE.MathUtils;
 
 export interface TakeoffState {

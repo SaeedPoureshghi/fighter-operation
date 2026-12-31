@@ -80,9 +80,9 @@ const fragmentShader = `
 
     // Turquoise shallows deepening to blue.
     float d = max(depth, 0.0) + (noise(p / 150.0) - 0.5) * 80.0;
-    vec3 shallow = vec3(0.36, 0.80, 0.74);
-    vec3 lagoon = vec3(0.10, 0.52, 0.60);
-    vec3 deep = vec3(0.04, 0.22, 0.38);
+    vec3 shallow = vec3(0.33, 0.66, 0.62);
+    vec3 lagoon = vec3(0.08, 0.40, 0.47);
+    vec3 deep = vec3(0.025, 0.17, 0.29);
     vec3 water = mix(shallow, lagoon, smoothstep(20.0, 260.0, d));
     water = mix(water, deep, smoothstep(200.0, 1100.0, d));
     water *= 0.92 + gust * 0.16;
@@ -100,7 +100,7 @@ const fragmentShader = `
     // Sky reflection, stronger at grazing angles.
     float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
     vec3 R = reflect(-V, N);
-    vec3 sky = mix(vec3(0.80, 0.88, 0.95), vec3(0.30, 0.52, 0.80), clamp(R.y * 1.6, 0.0, 1.0));
+    vec3 sky = mix(vec3(0.82, 0.73, 0.60), vec3(0.28, 0.48, 0.72), clamp(R.y * 1.6, 0.0, 1.0));
     vec3 color = mix(water, sky, clamp(fresnel, 0.0, 0.85) * 0.75);
 
     // Sun glitter.
@@ -131,8 +131,8 @@ const fragmentShader = `
     color = mix(color, vec3(0.97, 0.98, 0.98), foam * 0.85);
 
     // Melt into the horizon haze.
-    color = mix(color, vec3(0.78, 0.86, 0.93), smoothstep(3000.0, 11000.0, dist) * 0.8);
-    color = mix(color, vec3(0.68, 0.80, 0.905), smoothstep(10000.0, 30000.0, dist));
+    color = mix(color, vec3(0.66, 0.66, 0.64), smoothstep(4000.0, 14000.0, dist) * 0.65);
+    color = mix(color, vec3(0.80, 0.69, 0.53), smoothstep(12000.0, 38000.0, dist));
 
     float alpha = smoothstep(-12.0, 18.0, edge);
     alpha = max(alpha * mix(0.75, 1.0, smoothstep(0.0, 150.0, depth)), foam * alpha);

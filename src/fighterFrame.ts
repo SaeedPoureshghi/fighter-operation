@@ -2,6 +2,8 @@ import * as THREE from "three";
 
 // Nose-to-tail length of the fighter in world units.
 export const FIGHTER_LENGTH = 24;
+// An F-22 is 62 ft long, so one world unit is about this many feet.
+export const FEET_PER_UNIT = 2.6;
 // Scale for effects authored around an 8-unit fighter.
 export const FIGHTER_SCALE = FIGHTER_LENGTH / 8;
 

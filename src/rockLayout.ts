@@ -40,25 +40,27 @@ export const rocksInRow = (cz: number) => {
   const z0 = cz * CHUNK_SIZE;
   // Rocky stretches alternate with open beach.
   const rocky = 0.5 + 0.5 * Math.sin(z0 / 1700 + 1);
-  const clusters = 1 + Math.floor(rocky * 2.5);
+  const clusters = Math.floor(rocky * 2.2 + rng() * 0.6);
   for (let i = 0; i < clusters; i++) {
     const z = z0 + rng() * CHUNK_SIZE;
-    const offshore = rng() < 0.7;
-    const offset = offshore ? -150 - rng() * 1100 : 40 + rng() * 160;
-    const tall = offshore ? 180 + rng() * 260 * (0.5 + rocky) : 70 + rng() * 110;
-    const radius = tall * (0.25 + rng() * 0.15);
+    const offshore = rng() < 0.55;
+    const offset = offshore ? -90 - rng() * 620 : -20 + rng() * 120;
+    // Low and broad; only the odd stack stands tall.
+    const tall = offshore ? 28 + rng() * rng() * 110 : 14 + rng() * 26;
+    const radius = tall * (0.5 + rng() * 0.45);
     add(z, offset, radius, tall);
-    const around = 2 + Math.floor(rng() * 4);
+    const around = 4 + Math.floor(rng() * 5);
     for (let j = 0; j < around; j++) {
       const a = rng() * Math.PI * 2;
-      const d = radius * (1.2 + rng() * 1.8);
-      const h = tall * (0.15 + rng() * 0.5);
-      add(z + Math.sin(a) * d, Math.min(260, offset + Math.cos(a) * d), Math.max(8, h * (0.3 + rng() * 0.3)), h);
+      const d = radius * (1.1 + rng() * 2.2);
+      const h = tall * (0.15 + rng() * 0.45);
+      add(z + Math.sin(a) * d, Math.min(180, offset + Math.cos(a) * d), Math.max(5, h * (0.6 + rng() * 0.6)), h);
     }
   }
-  for (let i = 0; i < 8; i++) {
-    const h = 6 + rng() * 14;
-    add(z0 + rng() * CHUNK_SIZE, -80 + rng() * 300, h * (0.8 + rng() * 0.6), h);
+  // Loose stones in the shallows and along the tide line.
+  for (let i = 0; i < 14; i++) {
+    const h = 2.5 + rng() * 7;
+    add(z0 + rng() * CHUNK_SIZE, -90 + rng() * 210, h * (0.8 + rng() * 0.8), h);
   }
   cache.set(cz, rocks);
   return rocks;

@@ -18,7 +18,7 @@ export const MISSION = {
   hostageHits: 40,
   hull: 3,
   // "PULL UP" shows below this altitude, in the feet the HUD reads.
-  pullUpAltitude: 700,
+  pullUpAltitude: 200,
   // It also shows this many seconds before a predicted impact, such as with a mountain.
   pullUpWarning: 2.5,
   // Missile evasion in the final seconds before impact.

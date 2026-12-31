@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTakeoffStage } from "./gamePhase";
-import { fighterFrame } from "./fighterFrame";
+import { fighterFrame, FEET_PER_UNIT } from "./fighterFrame";
 import { jetDestroyed, mission } from "./mission";
 import { IS_TOUCH } from "./touch";
 import "./Takeoff.css";
@@ -35,7 +35,7 @@ const TakeoffHud = () => {
       frame = requestAnimationFrame(tick);
       setText(stepRef.current, fighterFrame.takeoffStep || "CLEARED FOR TAKEOFF");
       setText(speedRef.current, `${Math.round(fighterFrame.speed * 1.8)}`);
-      setText(altRef.current, `${Math.round(fighterFrame.altitude * 6)}`);
+      setText(altRef.current, `${Math.round(fighterFrame.altitude * FEET_PER_UNIT)}`);
       if (barRef.current) barRef.current.style.transform = `scaleX(${fighterFrame.takeoffProgress})`;
       rootRef.current?.classList.toggle("throttling", fighterFrame.throttling);
     };

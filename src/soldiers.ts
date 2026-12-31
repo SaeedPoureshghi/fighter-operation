@@ -5,7 +5,19 @@ import { inCombat } from "./gamePhase";
 import { recordSoldier } from "./mission";
 import { nearRoad } from "./roads";
 import { LAND_LIMIT, coastX, onDryLand } from "./coast";
-import { Convoy, VEHICLE_HALF_WIDTH, VEHICLE_SPECS, getConvoys, getVehicles, lanePoint } from "./convoys";
+import { worldScale } from "./worldScale";
+import {
+  Convoy,
+  VEHICLE_HALF_WIDTH,
+  VEHICLE_SPECS,
+  Vehicle,
+  VehicleKind,
+  getConvoys,
+  getVehicles,
+  lanePoint,
+  parkVehicle,
+  setActiveParked,
+} from "./convoys";
 
 export interface Soldier {
   id: string;
@@ -26,23 +38,34 @@ export interface Soldier {
   fall: number;
   fallDir: number;
   blast?: BlastFlight;
-  squad?: Squad;
+  post?: Post;
+  // Patrols: the compound they're in or heading to, and the way there.
+  yard: number;
+  path: { x: number; z: number }[];
+  // Seconds left standing still.
+  wait: number;
+  face: number;
   escort?: Convoy;
   // Offset inside the formation: sideways and backward.
   slotX: number;
   slotZ: number;
 }
 
-interface Squad {
+// A small walled compound with one gate.
+export interface Camp {
   x: number;
   z: number;
-  homeX: number;
-  homeZ: number;
-  targetX: number;
-  targetZ: number;
+  // Direction the gate faces.
   heading: number;
-  speed: number;
-  rest: number;
+}
+
+// What a squad that isn't escorting a convoy does: walk between two compounds,
+// hang about a parked vehicle, or just stand around.
+interface Post {
+  x: number;
+  z: number;
+  camps?: [Camp, Camp];
+  vehicle?: Vehicle;
   members: Soldier[];
 }
 
@@ -68,23 +91,24 @@ interface BlastFlight {
 const FALL_SECONDS = 1.3;
 const GRAVITY = 150;
 
-const ROAM_RADIUS = 500;
-const MIN_TRIP = 200;
-const SQUAD_SPACING = 300;
+const WALK_SPEED = 6.5;
+// Share of the running pose used for a walk.
+const WALK_POSE = 0.42;
+export const CAMP_HALF = 20;
+const CAMP_SPACING = 60;
 const SQUAD_SPEED = 42;
-const BUILDING_CLEARANCE = 110;
 const TURN_RATE = 5;
-const FILE_GAP = 28;
-const RANK_GAP = 32;
 const PERSONAL_SPACE = 16;
+// Men at ease stand much closer than men on the march.
+const POST_SPACE = 5;
 // Distances from the road center that keep escorts clear of traffic.
 const ROADSIDE_NEAR = 60;
 const ROADSIDE_FAR = 105;
 
 // Kept across chunk reloads so soldiers don't snap back to their spawn points.
 export const soldiers = new Map<string, Soldier>();
-const squads = new Map<string, Squad>();
-let activeSquads: Squad[] = [];
+const posts = new Map<string, Post>();
+let camps: Camp[] = [];
 let escorts: Soldier[] = [];
 let active: Soldier[] = [];
 let buildings: BuildingPlot[] = [];
@@ -93,44 +117,68 @@ let escortMode = false;
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const alive = (s: Soldier) => !combatState.destroyed.has(s.id);
 
-const isCrowded = (self: Squad, x: number, z: number) => {
-  if (nearRoad(x, z, 150) || !onDryLand(x - 80, z)) return true;
-  for (const b of buildings) {
-    if (Math.abs(b.x - x) < BUILDING_CLEARANCE && Math.abs(b.z - z) < BUILDING_CLEARANCE) return true;
-  }
-  for (const other of activeSquads) {
-    if (other === self || !other.members.some(alive)) continue;
-    if (Math.hypot(other.targetX - x, other.targetZ - z) < SQUAD_SPACING) return true;
-  }
-  return false;
+const clearGround = (x: number, z: number, room: number) =>
+  !nearRoad(x, z, room + 40) &&
+  onDryLand(x - room, z) &&
+  buildings.every((b) => Math.hypot(b.x - x, b.z - z) > room + 25);
+
+const hashKey = (key: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return h >>> 0;
 };
 
-const pickDestination = (squad: Squad) => {
-  for (let attempt = 0; attempt < 12; attempt++) {
-    const angle = Math.random() * Math.PI * 2;
-    const distance = rand(MIN_TRIP, ROAM_RADIUS);
-    const x = squad.x + Math.sin(angle) * distance;
-    const z = squad.z + Math.cos(angle) * distance;
-    if (Math.hypot(x - squad.homeX, z - squad.homeZ) > ROAM_RADIUS) continue;
-    if (isCrowded(squad, x, z)) continue;
-    squad.targetX = x;
-    squad.targetZ = z;
-    return;
+const PARKED_KINDS: VehicleKind[] = ["jeep", "truck", "apc"];
+
+const createPost = (key: string, plot: BuildingPlot): Post => {
+  const post: Post = { x: plot.x, z: plot.z, members: [] };
+  const hash = hashKey(key);
+  if (hash % 2) {
+    // Two compounds with their gates facing each other.
+    for (let turn = 0; turn < 4; turn++) {
+      const a = plot.rotation + (turn * Math.PI) / 4;
+      const pair = [1, -1].map((side) => ({
+        x: plot.x + Math.sin(a) * CAMP_SPACING * side,
+        z: plot.z + Math.cos(a) * CAMP_SPACING * side,
+        heading: side > 0 ? a + Math.PI : a,
+      })) as [Camp, Camp];
+      if (pair.every((c) => clearGround(c.x, c.z, CAMP_HALF + 10))) {
+        post.camps = pair;
+        return post;
+      }
+    }
   }
-  squad.targetX = squad.homeX;
-  squad.targetZ = squad.homeZ;
+  if (clearGround(plot.x, plot.z, 30)) {
+    post.vehicle = parkVehicle(`vehicle:parked:${key}`, PARKED_KINDS[(hash >>> 3) % 3], plot.x, plot.z, plot.rotation);
+  }
+  return post;
 };
 
-// Two-file column with a little looseness.
-const slotFor = (i: number) => ({
-  slotX: ((i % 2) - 0.5) * FILE_GAP + rand(-3, 3),
-  slotZ: Math.floor(i / 2) * RANK_GAP + (i % 2) * 10 + rand(-3, 3),
+// A point in a compound, `across` and `out` from its middle toward the gate.
+const inCamp = (c: Camp, across: number, out: number) => ({
+  x: c.x + Math.sin(c.heading) * out + Math.cos(c.heading) * across,
+  z: c.z + Math.cos(c.heading) * out - Math.sin(c.heading) * across,
 });
+const campSpot = (c: Camp) => inCamp(c, rand(-12, 12), rand(-13, 6));
+const campGate = (c: Camp) => inCamp(c, rand(-2, 2), CAMP_HALF + 4);
 
-const squadSlot = (squad: Squad, s: Soldier) => {
-  const sin = Math.sin(squad.heading);
-  const cos = Math.cos(squad.heading);
-  return { x: squad.x + cos * s.slotX - sin * s.slotZ, z: squad.z - sin * s.slotX - cos * s.slotZ };
+// Where soldier `i` of a post starts, or stands guard.
+const postSpot = (post: Post, i: number) => {
+  const v = post.vehicle;
+  if (v) {
+    // Three to each side, a few paces off the bodywork at whatever size it is drawn.
+    const size = worldScale().vehicle;
+    const side = i % 2 ? 1 : -1;
+    const across = side * ((VEHICLE_HALF_WIDTH * size) + 4 + ((i * 37) % 5));
+    const along = (Math.floor(i / 2) % 3 - 1) * VEHICLE_SPECS[v.kind].length * size * 0.45 + ((i * 53) % 4) - 2;
+    return {
+      x: v.x + Math.cos(v.heading) * across + Math.sin(v.heading) * along,
+      z: v.z - Math.sin(v.heading) * across + Math.cos(v.heading) * along,
+    };
+  }
+  const a = i * 2.4;
+  const r = 7 + (i % 3) * 4;
+  return { x: post.x + Math.sin(a) * r, z: post.z + Math.cos(a) * r };
 };
 
 const escortSlot = (c: Convoy, s: Soldier) => lanePoint(c.road, c.tail - c.dir * s.slotZ, c.dir, s.slotX);
@@ -158,7 +206,7 @@ const scatterBesideRoad = (count: number, side: number) => {
   return spots;
 };
 
-const createSoldier = (id: string, x: number, z: number, height: number, heading: number, i: number) => {
+const createSoldier = (id: string, x: number, z: number, height: number, heading: number) => {
   const s: Soldier = {
     id,
     x,
@@ -176,7 +224,12 @@ const createSoldier = (id: string, x: number, z: number, height: number, heading
     rest: 0,
     fall: 0,
     fallDir: 0,
-    ...slotFor(i),
+    slotX: 0,
+    slotZ: 0,
+    yard: 0,
+    path: [],
+    wait: 0,
+    face: heading,
   };
   soldiers.set(id, s);
   return s;
@@ -189,7 +242,7 @@ const createEscorts = () => {
     // Walk on the side opposite to where vehicles swerve around wrecks.
     const spots = scatterBesideRoad(size, -c.bypassSide);
     for (let i = 0; i < size; i++) {
-      const s = createSoldier(`escort:${c.id}:${i}`, 0, 0, rand(19, 23), 0, i);
+      const s = createSoldier(`escort:${c.id}:${i}`, 0, 0, rand(19, 23), 0);
       s.escort = c;
       Object.assign(s, spots[i]);
       const p = escortSlot(c, s);
@@ -203,68 +256,68 @@ const createEscorts = () => {
   }
 };
 
+const joinPost = (s: Soldier, post: Post) => {
+  const i = post.members.length;
+  s.post = post;
+  post.members.push(s);
+  let p;
+  if (post.camps) {
+    s.yard = i % 2;
+    p = campSpot(post.camps[s.yard]);
+    // Staggered, so they don't all set off together.
+    s.wait = rand(1, 16);
+    s.face = rand(0, Math.PI * 2);
+  } else {
+    p = postSpot(post, i);
+    s.wait = rand(2, 10);
+    // Some watch the vehicle, others the desert.
+    const inward = Math.atan2(post.x - p.x, post.z - p.z);
+    s.face = i % 3 ? inward : inward + Math.PI;
+  }
+  Object.assign(s, { x: p.x, z: p.z, y: desertHeightAt(p.x, p.z), heading: s.face, run: 0 });
+};
+
 export const activateSoldiers = (plots: BuildingPlot[], obstacles: BuildingPlot[], escort = false) => {
   buildings = obstacles;
   escortMode = escort;
   if (!inCombat()) {
     active = [];
-    activeSquads = [];
+    camps = [];
+    setActiveParked([]);
     return active;
   }
   if (!escorts.length) createEscorts();
 
-  const fresh: Squad[] = [];
-  const inUse = new Set<Squad>();
+  const inUse = new Set<Post>();
   const next = plots.map((plot) => {
     const key = plot.id.slice(0, plot.id.lastIndexOf(":"));
-    let squad = squads.get(key);
-    if (!squad) {
-      squad = {
-        x: plot.x,
-        z: plot.z,
-        homeX: plot.x,
-        homeZ: plot.z,
-        targetX: plot.x,
-        targetZ: plot.z,
-        heading: plot.rotation,
-        speed: SQUAD_SPEED * rand(0.9, 1.1),
-        rest: 0,
-        members: [],
-      };
-      squads.set(key, squad);
-      fresh.push(squad);
+    let post = posts.get(key);
+    if (!post) {
+      post = createPost(key, plot);
+      posts.set(key, post);
     }
-    inUse.add(squad);
+    inUse.add(post);
     let soldier = soldiers.get(plot.id);
     if (!soldier) {
-      soldier = createSoldier(plot.id, plot.x, plot.z, plot.height, plot.rotation, squad.members.length);
-      soldier.squad = squad;
-      squad.members.push(soldier);
+      soldier = createSoldier(plot.id, plot.x, plot.z, plot.height, plot.rotation);
+      joinPost(soldier, post);
     }
     return soldier;
   });
   // Escorts first, so they survive if the instance limit is reached.
   active = escorts.concat(next);
-  activeSquads = [...inUse];
-  fresh.forEach((squad) => {
-    pickDestination(squad);
-    squad.heading = Math.atan2(squad.targetX - squad.x, squad.targetZ - squad.z);
-    squad.members.forEach((s) => {
-      const p = squadSlot(squad, s);
-      s.x = p.x;
-      s.z = p.z;
-      s.y = desertHeightAt(p.x, p.z);
-      s.heading = squad.heading;
-    });
-  });
+  camps = [...inUse].flatMap((p) => p.camps ?? []);
+  setActiveParked([...inUse].flatMap((p) => p.vehicle ?? []));
   return active;
 };
 
 export const getActiveSoldiers = () => active;
 export const isHostageEscort = (id: string) => !!soldiers.get(id)?.escort?.vehicles[0].hostageConvoy;
 export const getEscorts = () => escorts;
+// Compounds near enough to draw.
+export const getCamps = () => camps;
 // Members of a squad that has already been in play, keyed like "cx:cz:army".
-export const getSquadMembers = (key: string) => squads.get(key)?.members;
+export const getSquadMembers = (key: string) => posts.get(key)?.members;
 
 // Knocks a soldier down in the direction of the shot and leaves the body there.
 export const knockDownSoldier = (id: string, shotX: number, shotZ: number) => {
@@ -375,27 +428,6 @@ const turnToward = (heading: number, goal: number, maxStep: number) => {
   return heading + THREE.MathUtils.clamp(turn, -maxStep, maxStep);
 };
 
-const updateSquad = (squad: Squad, dt: number) => {
-  if (squad.rest > 0) {
-    squad.rest -= dt;
-    if (squad.rest <= 0) pickDestination(squad);
-    return;
-  }
-  const dx = squad.targetX - squad.x;
-  const dz = squad.targetZ - squad.z;
-  const distance = Math.hypot(dx, dz);
-  if (distance < 2) {
-    squad.rest = rand(1, 3);
-    return;
-  }
-  const goal = Math.atan2(dx, dz);
-  squad.heading = turnToward(squad.heading, goal, 1.8 * dt);
-  const facing = Math.max(0.2, Math.cos(goal - squad.heading));
-  const step = Math.min(distance, squad.speed * facing * dt);
-  squad.x += (dx / distance) * step;
-  squad.z += (dz / distance) * step;
-};
-
 // Steers a soldier toward its place in the formation.
 const follow = (s: Soldier, x: number, z: number, pace: number, heading: number, dt: number) => {
   const dx = x - s.x;
@@ -416,6 +448,54 @@ const follow = (s: Soldier, x: number, z: number, pace: number, heading: number,
   s.phase = (s.phase + (step / (s.height * 1.8)) * Math.PI * 2) % (Math.PI * 2);
 };
 
+// Walks toward a point, or stands still once there. Returns true on arrival.
+const walk = (s: Soldier, x: number, z: number, dt: number) => {
+  const dx = x - s.x;
+  const dz = z - s.z;
+  const distance = Math.hypot(dx, dz);
+  const moving = distance > 1.5;
+  const step = moving ? Math.min(distance, WALK_SPEED * dt) : 0;
+  if (moving) {
+    s.x += (dx / distance) * step;
+    s.z += (dz / distance) * step;
+    s.phase = (s.phase + (step / (s.height * worldScale().soldier * 1.6)) * Math.PI * 2) % (Math.PI * 2);
+  }
+  s.speed = moving ? WALK_SPEED : 0;
+  s.run = THREE.MathUtils.clamp(s.run + (moving ? 2 : -2) * dt, 0, WALK_POSE);
+  s.heading = turnToward(s.heading, moving ? Math.atan2(dx, dz) : s.face, (moving ? TURN_RATE : 1.5) * dt);
+  return !moving;
+};
+
+const updatePatrol = (s: Soldier, pair: [Camp, Camp], dt: number) => {
+  if (s.path.length) {
+    if (walk(s, s.path[0].x, s.path[0].z, dt)) s.path.shift();
+    return;
+  }
+  walk(s, s.x, s.z, dt);
+  s.wait -= dt;
+  if (s.wait > 0) return;
+  // Out through this gate, across, and in through the other.
+  const from = pair[s.yard];
+  s.yard = 1 - s.yard;
+  const to = pair[s.yard];
+  s.path = [campGate(from), campGate(to), campSpot(to)];
+  s.wait = rand(7, 18);
+  s.face = rand(0, Math.PI * 2);
+};
+
+const updateGuard = (s: Soldier, post: Post, dt: number) => {
+  const spot = postSpot(post, post.members.indexOf(s));
+  const shift = s.path[0];
+  const there = walk(s, spot.x + (shift?.x ?? 0), spot.z + (shift?.z ?? 0), dt);
+  if (!there) return;
+  s.wait -= dt;
+  if (s.wait > 0) return;
+  // Now and then look the other way, or shift a pace or two.
+  s.wait = rand(5, 14);
+  s.face += rand(-1.2, 1.2);
+  s.path = Math.random() < 0.3 ? [{ x: rand(-2.5, 2.5), z: rand(-2.5, 2.5) }] : [];
+};
+
 // Pushes soldiers out of vehicles and away from each other.
 const separate = () => {
   const vehicles = getVehicles();
@@ -426,10 +506,11 @@ const separate = () => {
       const o = active[j];
       const dx = o.x - s.x;
       const dz = o.z - s.z;
-      if (Math.abs(dx) > PERSONAL_SPACE || Math.abs(dz) > PERSONAL_SPACE || !alive(o)) continue;
+      const space = s.post && o.post ? POST_SPACE : PERSONAL_SPACE;
+      if (Math.abs(dx) > space || Math.abs(dz) > space || !alive(o)) continue;
       const d = Math.hypot(dx, dz) || 0.01;
-      if (d >= PERSONAL_SPACE) continue;
-      const push = (PERSONAL_SPACE - d) / 2 / d;
+      if (d >= space) continue;
+      const push = (space - d) / 2 / d;
       s.x -= dx * push;
       s.z -= dz * push;
       o.x += dx * push;
@@ -443,8 +524,11 @@ const separate = () => {
       const cos = Math.cos(v.heading);
       const along = dx * sin + dz * cos;
       const side = dx * cos - dz * sin;
-      const halfLength = VEHICLE_SPECS[v.kind].length / 2 + 10;
-      const halfWidth = VEHICLE_HALF_WIDTH + 10;
+      // Parked vehicles are stood beside closely, at the size they are drawn.
+      const size = v.parked ? worldScale().vehicle : 1;
+      const margin = v.parked ? 2 : 10;
+      const halfLength = (VEHICLE_SPECS[v.kind].length / 2) * size + margin;
+      const halfWidth = VEHICLE_HALF_WIDTH * size + margin;
       const outAlong = halfLength - Math.abs(along);
       const outSide = halfWidth - Math.abs(side);
       if (outAlong <= 0 || outSide <= 0) continue;
@@ -462,8 +546,6 @@ const separate = () => {
 };
 
 export const updateSoldiers = (dt: number) => {
-  activeSquads.forEach((squad) => updateSquad(squad, dt));
-
   for (const s of active) {
     if (s.blast) {
       updateBlast(s, s.blast, dt);
@@ -486,9 +568,10 @@ export const updateSoldiers = (dt: number) => {
     if (s.escort) {
       const p = escortSlot(s.escort, s);
       follow(s, p.x, p.z, s.escort.tailSpeed, p.heading, dt);
-    } else if (s.squad) {
-      const p = squadSlot(s.squad, s);
-      follow(s, p.x, p.z, s.squad.rest > 0 ? 0 : s.squad.speed, s.squad.heading, dt);
+    } else if (s.post?.camps) {
+      updatePatrol(s, s.post.camps, dt);
+    } else if (s.post) {
+      updateGuard(s, s.post, dt);
     }
   }
 

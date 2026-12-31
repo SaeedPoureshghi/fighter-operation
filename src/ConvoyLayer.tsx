@@ -7,7 +7,7 @@ import { CombatEffects } from "./combatEffects";
 import { DronePose } from "./WorldMap";
 import { worldScale } from "./worldScale";
 
-const MAX_PER_KIND = 50;
+const MAX_PER_KIND = 120;
 
 const KINDS: VehicleKind[] = ["truck", "apc", "jeep"];
 const dummy = new THREE.Object3D();

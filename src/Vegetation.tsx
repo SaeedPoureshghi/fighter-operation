@@ -15,6 +15,7 @@ import { BEACH_WIDTH, inland } from "./coast";
 import { nearRoad } from "./roads";
 import { nearBase } from "./desertWorld";
 import { underFlightPath } from "./airbaseLayout";
+import { OASES, oasisDistance, wadiAt } from "./landforms";
 import { IS_TOUCH } from "./touch";
 
 type PlantKind = "palm" | "tree" | "bush";
@@ -78,7 +79,7 @@ const buildPalm = () => {
   for (let i = 0; i < 8; i++) {
     parts.push(frond((i / 8) * Math.PI * 2 + (i % 2) * 0.2, i % 2 ? 22 : 26, top, i % 2 ? 0x6f8f3c : 0x5c7f34));
   }
-  return (mergeGeometries(parts) as THREE.BufferGeometry).scale(0.6, 0.6, 0.6);
+  return (mergeGeometries(parts) as THREE.BufferGeometry).scale(0.5, 0.5, 0.5);
 };
 
 // Flat-topped acacia.
@@ -90,14 +91,14 @@ const buildTree = () =>
     blob(18, 0, 38, 0, 0x5b7a2e, 0.35),
     blob(12, 13, 35, 5, 0x4d6c28, 0.4),
     blob(12, -12, 36, -6, 0x66852f, 0.4),
-  ]) as THREE.BufferGeometry).scale(0.7, 0.7, 0.7);
+  ]) as THREE.BufferGeometry).scale(0.36, 0.36, 0.36);
 
 const buildBush = () =>
-  mergeGeometries([
+  (mergeGeometries([
     blob(7, 0, 4, 0, 0x5a7a2c),
     blob(5, 6, 3, 2, 0x6c8a34),
     blob(5, -5, 3, -3, 0x4a6a26),
-  ]) as THREE.BufferGeometry;
+  ]) as THREE.BufferGeometry).scale(0.45, 0.45, 0.45);
 
 const BUILDERS: Record<PlantKind, () => THREE.BufferGeometry> = { palm: buildPalm, tree: buildTree, bush: buildBush };
 
@@ -119,7 +120,7 @@ const plantsInChunk = (cx: number, cz: number) => {
     const rotation = rng() * Math.PI * 2;
     const tint = 0.8 + rng() * 0.35;
     const shore = inland(x, z);
-    if (shore < BEACH_WIDTH * 0.6 || nearBase(x, z, 60)) continue;
+    if (shore < BEACH_WIDTH * 0.6 || nearBase(x, z, 60) || oasisDistance(x, z) === 0) continue;
     // Palms line the back of the beach.
     if (shore < BEACH_WIDTH + 200) {
       if (roll < 0.25 && !nearRoad(x, z, 130)) {
@@ -128,7 +129,9 @@ const plantsInChunk = (cx: number, cz: number) => {
       continue;
     }
     const field = greenField(x, z);
-    const lush = field > GREEN_THRESHOLD;
+    // Greenery also follows the banks of dry riverbeds.
+    const bank = wadiAt(x, z);
+    const lush = field > GREEN_THRESHOLD || (bank > 0.05 && bank < 0.7);
     // Dense growth in green patches, the odd shrub out on the sand.
     if (roll > (lush ? 0.6 : 0.06)) continue;
     const kind: PlantKind = !lush ? "bush" : pick < 0.2 ? "palm" : pick < 0.32 ? "tree" : "bush";
@@ -137,6 +140,18 @@ const plantsInChunk = (cx: number, cz: number) => {
     if (kind !== "bush" && underFlightPath(x, z)) continue;
     if (buildings.some((b) => Math.hypot(b.x - x, b.z - z) < b.height * 1.4)) continue;
     plants.push({ kind, x, y: desertHeightAt(x, z) - 1, z, scale, rotation, tint });
+  }
+  // A ring of palms and thick growth around each pond.
+  for (const oasis of OASES) {
+    if (Math.floor(oasis.x / CHUNK_SIZE) !== cx || Math.floor(oasis.z / CHUNK_SIZE) !== cz) continue;
+    for (let i = 0; i < 110; i++) {
+      const angle = rng() * Math.PI * 2;
+      const reach = oasis.radius * (0.55 + rng() * 0.6);
+      const x = oasis.x + Math.cos(angle) * reach;
+      const z = oasis.z + Math.sin(angle) * reach * 0.8;
+      const kind: PlantKind = i < 40 ? "palm" : i < 50 ? "tree" : "bush";
+      plants.push({ kind, x, y: desertHeightAt(x, z) - 1, z, scale: 0.6 + rng() * 0.35, rotation: rng() * Math.PI * 2, tint: 0.8 + rng() * 0.35 });
+    }
   }
   if (cache.size > 400) cache.clear();
   cache.set(key, plants);
