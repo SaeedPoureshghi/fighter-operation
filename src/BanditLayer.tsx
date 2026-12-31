@@ -48,6 +48,15 @@ const BanditLayer = ({ poseRef }: { poseRef: React.MutableRefObject<DronePose> }
         }
         continue;
       }
+      // Flares streaming out to both sides while a missile is being decoyed.
+      if (b.dropping > 0 && !b.destroyed) {
+        for (const side of [-1, 1]) {
+          point.set(Math.cos(b.yaw) * side, -0.5, -Math.sin(b.yaw) * side).multiplyScalar((1.2 - b.dropping) * 130).add(b.position);
+          point.y -= (1.2 - b.dropping) ** 2 * 60;
+          fx.flare(point, back.set(0, -30, 0), b.dropping / 1.2, 4);
+          fx.flareSmoke(point, back, b.dropping / 1.2, 4);
+        }
+      }
       b.smokeTimer -= dt;
       if (b.destroyed) {
         if (b.smokeTimer <= 0) {

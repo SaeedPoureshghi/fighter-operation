@@ -33,6 +33,15 @@ export interface Bandit extends Launcher {
   roll: number;
   lead: boolean;
   side: number;
+  // Seconds left in an evasive break, and until the next one may start.
+  evade: number;
+  recover: number;
+  // How long the player has held it in the gun sight.
+  watched: number;
+  climb: number;
+  // Flare salvos left, and seconds of flares still being dropped.
+  flares: number;
+  dropping: number;
   // Set once the wreck has reached the ground.
   gone: boolean;
 }
@@ -77,6 +86,12 @@ const createBandit = (i: number, x: number, y: number, z: number, heading: numbe
   lead: i === 0,
   side: i % 2 ? -1 : 1,
   gone: false,
+  evade: 0,
+  recover: 0,
+  watched: 0,
+  climb: 0,
+  flares: MISSION.banditFlares,
+  dropping: 0,
 });
 
 // They arrive from the direction of the base.
@@ -97,6 +112,37 @@ const spawn = (player: THREE.Vector3) => {
   setDogfight(true);
   announce("ENEMY FIGHTERS · SHOOT THEM DOWN");
   radioCall("bandits");
+};
+
+// A hard turn with a climb or dive, to shake the player off.
+const breakAway = (b: Bandit) => {
+  if (b.evade > 0 || b.recover > 0 || b.destroyed) return;
+  b.evade = MISSION.banditBreakSeconds * (0.8 + Math.random() * 0.4);
+  b.side = Math.random() < 0.5 ? -1 : 1;
+  b.climb = (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.2);
+};
+
+// Cannon strikes make the pilot break at once.
+export const hurtBandit = (b: Bandit) => {
+  b.recover = 0;
+  breakAway(b);
+};
+
+// Called as a missile leaves the rail. Flares decoy the first shot, and after that
+// any shot not from close behind, while the fighter still has some.
+export const decoyMissile = (b: Bandit, player: THREE.Vector3) => {
+  const dx = b.position.x - player.x;
+  const dz = b.position.z - player.z;
+  const tail = (dx * b.velocity.x + dz * b.velocity.z) / (Math.hypot(dx, dz) * Math.hypot(b.velocity.x, b.velocity.z) || 1);
+  b.recover = 0;
+  breakAway(b);
+  const onTail = tail > Math.cos(MISSION.banditTailAngle) && Math.hypot(dx, dz) < MISSION.banditTailRange;
+  // The first missile is always seen coming.
+  if (b.flares <= 0 || (onTail && b.flares < MISSION.banditFlares)) return false;
+  b.flares--;
+  b.dropping = 1.2;
+  announce("FLARES · GET CLOSE BEHIND THE BANDIT");
+  return true;
 };
 
 export const destroyBandit = (b: Bandit) => {
@@ -133,7 +179,20 @@ const fly = (b: Bandit, dt: number, player: THREE.Vector3, playerVelocity: THREE
   if (playerSpeed < 1) ahead.set(Math.sin(b.yaw), 0, Math.cos(b.yaw));
   else ahead.divideScalar(playerSpeed);
   const range = lead ? MISSION.banditStandoff : -MISSION.banditStandoff;
-  const weave = Math.sin(clock * 0.7) * 45 * b.side;
+  const weave = (Math.sin(clock * 1.3) * 130 + Math.sin(clock * 2.9) * 50) * b.side;
+  // Held in the sights for a moment, the pilot breaks away.
+  const dx = b.position.x - player.x;
+  const dy = b.position.y - player.y;
+  const dz = b.position.z - player.z;
+  const sighted =
+    playerSpeed > 1 &&
+    Math.hypot(dx, dy, dz) < 1500 &&
+    (dx * ahead.x + dz * ahead.z) / (Math.hypot(dx, dz) || 1) > Math.cos(0.16);
+  b.watched = sighted ? b.watched + dt : Math.max(0, b.watched - dt * 2);
+  if (b.watched > MISSION.banditReaction) {
+    b.watched = 0;
+    breakAway(b);
+  }
   aim.copy(player).addScaledVector(ahead, range);
   aim.x += ahead.z * weave;
   aim.z -= ahead.x * weave;
@@ -155,13 +214,22 @@ const fly = (b: Bandit, dt: number, player: THREE.Vector3, playerVelocity: THREE
 
   const wantYaw = Math.atan2(aim.x, aim.z);
   const error = Math.atan2(Math.sin(wantYaw - b.yaw), Math.cos(wantYaw - b.yaw));
-  const turn = THREE.MathUtils.clamp(error * 2, -TURN_RATE, TURN_RATE);
+  let turn = THREE.MathUtils.clamp(error * 2, -TURN_RATE, TURN_RATE);
+  let wantPitch = THREE.MathUtils.clamp(Math.atan2(aim.y, Math.hypot(aim.x, aim.z)), -0.4, 0.4);
+  const evading = b.evade > 0;
+  if (evading) {
+    b.evade -= dt;
+    // Reverses part-way through, so following the first turn isn't enough.
+    const half = b.evade < MISSION.banditBreakSeconds * 0.4 ? -1 : 1;
+    turn = MISSION.banditBreakTurn * b.side * half;
+    wantPitch = b.climb * half;
+    if (b.evade <= 0) b.recover = MISSION.banditRecover;
+  } else b.recover = Math.max(0, b.recover - dt);
   b.yaw += turn * dt;
-  const wantPitch = THREE.MathUtils.clamp(Math.atan2(aim.y, Math.hypot(aim.x, aim.z)), -0.4, 0.4);
   b.pitchAngle += (wantPitch - b.pitchAngle) * Math.min(1, dt * 2);
-  b.roll += (-(turn / TURN_RATE) * MAX_BANK - b.roll) * Math.min(1, dt * 3);
+  b.roll += (-THREE.MathUtils.clamp(turn / TURN_RATE, -1.3, 1.3) * MAX_BANK - b.roll) * Math.min(1, dt * 3);
   // Match the player's speed, then add or shed enough to reach the station.
-  const wantSpeed = THREE.MathUtils.clamp(playerSpeed + gap * 0.5, 180, 750);
+  const wantSpeed = THREE.MathUtils.clamp(evading ? playerSpeed * 1.1 : playerSpeed + gap * 0.5, 180, 750);
   b.speed += (wantSpeed - b.speed) * Math.min(1, dt * 1.5);
 
   b.velocity
@@ -203,5 +271,6 @@ export const updateBandits = (dt: number, player: THREE.Vector3, playerVelocity:
     b.y = b.position.y - HEIGHT / 2;
     b.z = b.position.z;
     b.cooldown = Math.max(0, b.cooldown - dt);
+    b.dropping = Math.max(0, b.dropping - dt);
   }
 };

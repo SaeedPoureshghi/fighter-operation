@@ -56,7 +56,17 @@ export const MISSION = {
   // How far in front of (or behind) the player the fighters fly.
   banditStandoff: 550,
   // Gun hits to shoot one down; one missile does it.
-  banditHits: 10,
+  banditHits: 12,
+  // Evasion: seconds in the player's sights before breaking, the length and turn
+  // rate (radians a second) of a break, and the pause before the next one.
+  banditReaction: 0.7,
+  banditBreakSeconds: 2.8,
+  banditBreakTurn: 1.25,
+  banditRecover: 2.2,
+  // The first missile is decoyed, then any fired from outside this cone behind the fighter.
+  banditFlares: 3,
+  banditTailAngle: 0.6,
+  banditTailRange: 900,
   banditLockSeconds: 3,
   banditAttackGap: [8, 14] as [number, number],
   abandonHold: 3,

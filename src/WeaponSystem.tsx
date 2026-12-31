@@ -35,7 +35,7 @@ import { destroyHelicopter, getHelicopterTargets, isHelicopter } from "./helicop
 import { hunting } from "./mission";
 import { destroySite, getSiteTargets, isSite, SITE_NAMES } from "./sites";
 import { destroyBoat, getBoatTargets, isBoat } from "./boats";
-import { banditsActive, destroyBandit, getBanditTargets, isBandit } from "./bandits";
+import { banditsActive, decoyMissile, destroyBandit, hurtBandit, getBanditTargets, isBandit } from "./bandits";
 import { tipStats } from "./tips";
 import { IS_TOUCH, touchInput } from "./touch";
 import { CombatEffects } from "./combatEffects";
@@ -294,6 +294,7 @@ const WeaponSystem = () => {
         : GUN_HITS_TO_KILL;
     if (hits < needed) {
       combatState.damage.set(item.id, hits);
+      if (isBandit(item)) hurtBandit(item);
       if (vehicle) joltVehicle(vehicle, cannon ? 0.06 : 0.12, 0.35);
       return;
     }
@@ -665,7 +666,8 @@ const WeaponSystem = () => {
       return;
     }
     if (rocket) {
-      launchFighterMissile(origin, target, locked);
+      const decoyed = !!locked && isBandit(locked) && decoyMissile(locked, origin);
+      launchFighterMissile(origin, target, decoyed ? undefined : locked);
       return;
     }
 
