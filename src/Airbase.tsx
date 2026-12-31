@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import FighterModel from "./FighterModel";
-import { AIRCRAFT } from "./aircraft";
+import { useAircraft } from "./aircraft";
 import LandingGear from "./LandingGear";
 import { AIRBASE, GEAR_HEIGHT, RUNWAY } from "./airbaseLayout";
 import {
@@ -24,6 +24,8 @@ const flat = (w: number, l: number) => new THREE.PlaneGeometry(w, l).rotateX(-Ma
 const Airbase = ({ thermal }: { thermal: boolean }) => {
   const radar = useRef<THREE.Mesh>(null);
   const beacon = useRef<THREE.Mesh>(null);
+  // Parked jets match the chosen one, so the other models are never downloaded.
+  const aircraft = useAircraft();
 
   const kit = useMemo(() => {
     const decal = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
@@ -70,10 +72,10 @@ const Airbase = ({ thermal }: { thermal: boolean }) => {
         <sphereGeometry args={[1.6, 8, 6]} />
       </mesh>
       <Suspense fallback={null}>
-        {PARKED_JETS.map((p, i) => (
+        {PARKED_JETS.map((p) => (
           <group key={p.z} position={[p.x, lift + GEAR_HEIGHT, p.z]} rotation-y={-Math.PI / 2}>
-            <FighterModel length={FIGHTER_LENGTH} aircraft={AIRCRAFT[i % AIRCRAFT.length]} />
-            <LandingGear fixed aircraft={AIRCRAFT[i % AIRCRAFT.length]} />
+            <FighterModel length={FIGHTER_LENGTH} aircraft={aircraft} />
+            <LandingGear fixed aircraft={aircraft} />
           </group>
         ))}
       </Suspense>

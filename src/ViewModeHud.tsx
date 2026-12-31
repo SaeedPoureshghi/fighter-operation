@@ -23,10 +23,17 @@ const HostageMarker = () => {
         const reach = Math.max(Math.abs(m.x), Math.abs(m.y));
         const k = reach > limit ? limit / reach : 1;
         const x = ((m.x * k + 1) / 2) * window.innerWidth;
-        const y = ((1 - m.y * k) / 2) * window.innerHeight;
+        let y = ((1 - m.y * k) / 2) * window.innerHeight;
+        const half = labelRef.current.offsetWidth / 2 + 8;
+        // A pinned marker moves just above or below the objectives, whichever is nearer.
+        const box = k < 1 ? document.querySelector(".mission-hud")?.getBoundingClientRect() : undefined;
+        if (box && x - half < box.right && x + half > box.left && y - 44 < box.bottom && y + 18 > box.top) {
+          const above = box.top - 18;
+          const below = box.bottom + 44;
+          y = y - above < below - y ? above : below;
+        }
         el.style.transform = `translate(${x}px, ${y}px)`;
         // Keep the label fully on screen near the edges.
-        const half = labelRef.current.offsetWidth / 2 + 8;
         const labelX = Math.min(window.innerWidth - half, Math.max(half, x));
         labelRef.current.style.left = `${labelX - x}px`;
         el.classList.toggle("offscreen", k < 1);

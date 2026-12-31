@@ -90,6 +90,9 @@ const SplashScreen = ({ ready, onDone }: SplashScreenProps) => {
   }, []);
   const aircraft = useAircraft();
   const [loaded, setLoaded] = useState(false);
+  // Picking another jet downloads it, and the mission waits for that.
+  const fetching = useProgress((s) => s.active);
+  const canStart = loaded && !fetching;
   const keyHandler = useRef<((e: KeyboardEvent) => void) | null>(null);
   useEffect(() => {
     // Registered before the music unlock, which swallows key presses.
@@ -173,7 +176,7 @@ const SplashScreen = ({ ready, onDone }: SplashScreenProps) => {
       if (e.code === "ArrowRight" || e.code === "KeyD") selectAircraft(AIRCRAFT[(i + 1) % n].id);
       else if (e.code === "ArrowLeft" || e.code === "KeyA") selectAircraft(AIRCRAFT[(i + n - 1) % n].id);
       else if (/^Digit[1-3]$/.test(e.code)) selectAircraft(AIRCRAFT[Number(e.code[5]) - 1].id);
-      else if ((e.code === "Enter" || e.code === "NumpadEnter") && loaded && !e.repeat) setLeaving(true);
+      else if ((e.code === "Enter" || e.code === "NumpadEnter") && canStart && !e.repeat) setLeaving(true);
       else return;
       e.preventDefault();
     };
@@ -181,7 +184,7 @@ const SplashScreen = ({ ready, onDone }: SplashScreenProps) => {
     return () => {
       keyHandler.current = null;
     };
-  }, [loaded, leaving]);
+  }, [canStart, loaded, leaving]);
 
   useEffect(() => {
     if (!leaving) return;
@@ -263,16 +266,16 @@ const SplashScreen = ({ ready, onDone }: SplashScreenProps) => {
                 </button>
               ))}
             </div>
-            <button type="button" className="splash-start" disabled={!loaded} onClick={() => {
+            <button type="button" className="splash-start" disabled={!canStart} onClick={() => {
                 enterFullscreen();
                 setLeaving(true);
               }}>
-              {loaded ? (
+              {canStart ? (
                 <>
                   Start <kbd>Enter</kbd>
                 </>
               ) : (
-                `Loading ${progress}%`
+                loaded ? "Loading jet…" : `Loading ${progress}%`
               )}
             </button>
           </div>

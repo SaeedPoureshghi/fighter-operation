@@ -226,3 +226,8 @@ body:has(.controls-panel.open) .fhud-tape.right { left: calc(50% + min(24vw, 300
   .controls-group h4 { display: none; }
   .training-step { top: 200px; width: min(290px, calc(100% - 32px)); }
 }
+
+/* On short windows the open controls list reaches the view button, so move the button aside. */
+@media (min-width: 701px) and (max-height: 800px) {
+  html:not(.touch) body:has(.controls-panel.open) .view-toggle { right: 242px; }
+}

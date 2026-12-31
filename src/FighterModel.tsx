@@ -3,12 +3,7 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Aircraft, getAircraft, useAircraft } from "./aircraft";
-
-interface SpecGloss {
-  diffuseFactor?: number[];
-  diffuseTexture?: { index: number };
-  glossinessFactor?: number;
-}
+import { specGlossMaterial } from "./gltfMaterial";
 
 // Materials converted once per model and shared by every copy.
 const converted = new WeakMap<THREE.Material, THREE.Material>();
@@ -18,31 +13,12 @@ const fitMaterial = (gltf: GLTF, mesh: THREE.Mesh) => {
   const cached = converted.get(source);
   if (cached) return cached;
 
-  const assoc = gltf.parser.associations.get(source) as { materials?: number } | undefined;
-  const def = assoc?.materials !== undefined ? gltf.parser.json.materials[assoc.materials] : undefined;
-  const ext: SpecGloss | undefined = def?.extensions?.KHR_materials_pbrSpecularGlossiness;
-  let copy: THREE.MeshStandardMaterial;
-  if (ext) {
-    // Older models store color in an extension three.js no longer reads.
-    const [r, g, b, a] = ext.diffuseFactor ?? [1, 1, 1, 1];
-    const glass = /glass/i.test(def.name ?? "");
-    copy = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(r, g, b),
-      roughness: 1 - (ext.glossinessFactor ?? 0.5) * 0.6,
-      metalness: 0.15,
-      side: def.doubleSided ? THREE.DoubleSide : THREE.FrontSide,
-      transparent: glass || a < 1,
-      opacity: glass ? Math.min(a, 0.6) : a,
-      emissive: def.emissiveFactor ? new THREE.Color(...(def.emissiveFactor as [number, number, number])) : new THREE.Color(0),
-    });
-    if (ext.diffuseTexture) {
-      gltf.parser.getDependency("texture", ext.diffuseTexture.index).then((t: THREE.Texture) => {
-        t.colorSpace = THREE.SRGBColorSpace;
-        copy.map = t;
-        copy.needsUpdate = true;
-      });
-    }
-  } else if (source.transmission > 0) {
+  let copy = specGlossMaterial(gltf, source);
+  if (copy) {
+    converted.set(source, copy);
+    return copy;
+  }
+  if (source.transmission > 0) {
     // Transmission is costly and unnecessary for a canopy.
     copy = new THREE.MeshStandardMaterial({ color: 0x33404a, roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.7 });
   } else {

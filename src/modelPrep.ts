@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { specGlossMaterial } from "./gltfMaterial";
 
 export interface PreparedModel {
   geometry: THREE.BufferGeometry;
@@ -15,20 +17,20 @@ export interface SimplifiedGeometry {
 
 const decode = (data: string) => Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer;
 
-const extractMaterial = (scene: THREE.Object3D) => {
+const extractMaterial = (gltf: GLTF) => {
   let sourceMesh: THREE.Mesh | undefined;
-  scene.traverse((child) => {
+  gltf.scene.traverse((child) => {
     if (!sourceMesh && (child as THREE.Mesh).isMesh) sourceMesh = child as THREE.Mesh;
   });
   if (!sourceMesh) {
     throw new Error("Model is missing a mesh");
   }
   const material = Array.isArray(sourceMesh.material) ? sourceMesh.material[0] : sourceMesh.material;
-  return material.clone();
+  return specGlossMaterial(gltf, material) ?? material.clone();
 };
 
 export const prepareModel = (
-  scene: THREE.Object3D,
+  gltf: GLTF,
   simplified: SimplifiedGeometry
 ): PreparedModel => {
   const geometry = new THREE.BufferGeometry();
@@ -44,7 +46,7 @@ export const prepareModel = (
 
   return {
     geometry,
-    material: extractMaterial(scene),
+    material: extractMaterial(gltf),
     height: Math.max(size.y, 0.001),
   };
 };

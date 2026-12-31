@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { BuildingPlot, desertHeightAt } from "./desertWorld";
 import { PreparedModel, prepareModel } from "./modelPrep";
 import { applyRunAnimation } from "./soldierAnimation";
@@ -27,8 +28,8 @@ const dummy = new THREE.Object3D();
 const MAX_SOLDIERS = 800;
 
 const Buildings = ({ plots, size }: { plots: BuildingPlot[]; size: number }) => {
-  const { scene } = useGLTF(BUILDING_URL);
-  const prepared = useMemo(() => prepareModel(scene, buildingGeometry), [scene]);
+  const gltf = useGLTF(BUILDING_URL) as unknown as GLTF;
+  const prepared = useMemo(() => prepareModel(gltf, buildingGeometry), [gltf]);
   const roof = useMemo(() => findRoof(prepared.geometry), [prepared]);
 
   useEffect(() => {
@@ -115,11 +116,11 @@ const Soldiers = ({
   obstacles: BuildingPlot[];
   escort: boolean;
 }) => {
-  const { scene } = useGLTF(ARMY_URL);
+  const gltf = useGLTF(ARMY_URL) as unknown as GLTF;
   const items = useRef<Soldier[]>([]);
 
   const { prepared, mesh, runState, blastState } = useMemo(() => {
-    const model = prepareModel(scene, armyGeometry);
+    const model = prepareModel(gltf, armyGeometry);
     applyRunAnimation(model.material, model.height);
     const state = new THREE.InstancedBufferAttribute(new Float32Array(MAX_SOLDIERS * 4), 4);
     state.setUsage(THREE.DynamicDrawUsage);
@@ -134,7 +135,7 @@ const Soldiers = ({
     instanced.name = "army-instances";
     instanced.userData.items = [];
     return { prepared: model, mesh: instanced, runState: state, blastState: blast };
-  }, [scene]);
+  }, [gltf]);
 
   const phase = useGamePhase();
   useEffect(() => {

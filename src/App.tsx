@@ -171,7 +171,7 @@ function App(props: Props) {
             { name: "forward", keys: ["ArrowUp", "KeyW"] },
             { name: "backward", keys: ["ArrowDown", "KeyS"] },
             { name: "left", keys: ["ArrowLeft"] },
-            { name: "right", keys: ["ArrowRight", "KeyD"] },
+            { name: "right", keys: ["ArrowRight"] },
             { name: "up", keys: ["ShiftRight", "KeyR"] },
             { name: "down", keys: ["ShiftLeft", "ControlLeft", "KeyF"] },
             // Q and E roll the fighter, so they only pan in the drone view.

@@ -5,7 +5,7 @@ import * as THREE from "three";
 import FighterModel from "./FighterModel";
 import Afterburner from "./Afterburner";
 import { FIGHTER_LENGTH } from "./fighterFrame";
-import { AIRCRAFT, Aircraft, useAircraft } from "./aircraft";
+import { Aircraft, useAircraft } from "./aircraft";
 
 const LENGTH = 2;
 const BASE_YAW = -0.6;
@@ -69,7 +69,6 @@ class Fallback extends Component<{ children: ReactNode; onError: () => void }, {
 
 const SplashFighter = ({ onReady, onError }: { onReady: () => void; onError: () => void }) => {
   const aircraft = useAircraft();
-  useEffect(() => AIRCRAFT.forEach((a) => useGLTF.preload(a.url)), []);
   return (
   <div className="splash-fighter" aria-hidden="true">
     <Fallback key={aircraft.id} onError={onError}>

@@ -1144,3 +1144,9 @@ body:not(.aerial-view) .rocket-lock-top span:first-child,
 @media (max-width: 1000px) {
   .fhud-help { display: none; }
 }
+
+/* Stays readable where it crosses a HUD panel. */
+.hostage-marker {
+  z-index: 13;
+  pointer-events: none;
+}
