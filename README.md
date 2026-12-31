@@ -83,6 +83,15 @@ Cloudflare then rebuilds and redeploys the site on every push to `main`, and cre
 
 Social preview links are made absolute automatically by `functions/_middleware.js`. To pin them to one domain, set the `SITE_URL` build variable, for example `https://example.com`.
 
+## Microsoft Store
+
+The game is a Progressive Web App: `public/manifest.webmanifest` describes it and `pwa/sw.js` lets it run offline. To package it:
+
+1. Push to `main` and wait for the deployment.
+2. In Partner Center, reserve the app name and copy the package ID, publisher ID and publisher display name.
+3. On [pwabuilder.com](https://www.pwabuilder.com), enter the site's address, choose **Package for Stores**, then **Windows**, and paste those three values.
+4. Upload the `.msixbundle` and `.classic.appxbundle` to the submission. Use `https://<your domain>/privacy` as the privacy policy.
+
 ## Credits
 
 - Ground textures ([sand](https://polyhaven.com/a/sand_01), [rock](https://polyhaven.com/a/aerial_rocks_02), [grass](https://polyhaven.com/a/aerial_grass_rock)) from Poly Haven, CC0.
