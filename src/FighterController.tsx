@@ -565,7 +565,9 @@ const FighterController = (props: Props) => {
         crashJet(p, hit);
         return;
       }
-      mission.pullUp = !looping && collisionAhead(p, fighterFrame.velocity, MISSION.pullUpWarning);
+      // The HUD reads six feet to the world unit.
+      const low = p.y * 6 < MISSION.pullUpAltitude;
+      mission.pullUp = !looping && (low || collisionAhead(p, fighterFrame.velocity, MISSION.pullUpWarning));
       input.alarm -= dt;
       if (mission.pullUp && input.alarm <= 0) {
         playMissileAlarm();

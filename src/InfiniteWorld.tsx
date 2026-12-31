@@ -13,15 +13,14 @@ import {
   CHUNK_SIZE,
   VIEW_RADIUS,
   chunkKey,
-  createSandMaterial,
   desertHeightAt,
   generateChunkPlots,
-  generateSandTexture,
   terrainHeightAt,
   worldToChunk,
 } from "./desertWorld";
 import { DronePose } from "./WorldMap";
 import { createThermalGroundMaterial } from "./thermalGround";
+import { createGroundMaterial } from "./groundMaterial";
 import { setupConvoys } from "./convoys";
 import Airbase from "./Airbase";
 import Helibase from "./Helibase";
@@ -105,7 +104,7 @@ const InfiniteWorld = ({ poseRef, aerial = false }: InfiniteWorldProps) => {
   }));
   const centerRef = useRef(center);
 
-  const material = useMemo(() => createSandMaterial(generateSandTexture()), []);
+  const material = useMemo(() => createGroundMaterial(), []);
   const thermalMaterial = useMemo(createThermalGroundMaterial, []);
   // Escorts need their convoys before they can be placed.
   setupConvoys();

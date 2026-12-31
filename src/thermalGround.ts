@@ -54,7 +54,7 @@ export const createThermalGroundMaterial = () =>
         vec2 q = mat2(0.94, 0.34, -0.34, 0.94) * p / vec2(260.0, 180.0);
         vec2 cell = fract(q);
         float edge = min(min(cell.x, 1.0 - cell.x), min(cell.y, 1.0 - cell.y));
-        float field = (hash(floor(q)) - 0.5) * 0.06 + (1.0 - smoothstep(0.0, 0.03, edge)) * -0.03;
+        float field = ((hash(floor(q)) - 0.5) * 0.025 - (1.0 - smoothstep(0.0, 0.03, edge)) * 0.012) * smoothstep(0.0, 0.15, edge);
         v += field * region * (1.0 - road);
 
         // Cooler scrub bushes.

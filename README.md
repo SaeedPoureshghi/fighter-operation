@@ -84,6 +84,7 @@ Social preview links are made absolute automatically by `functions/_middleware.j
 
 ## Credits
 
+- Ground textures ([sand](https://polyhaven.com/a/sand_01), [rock](https://polyhaven.com/a/aerial_rocks_02), [grass](https://polyhaven.com/a/aerial_grass_rock)) from Poly Haven, CC0.
 - [Dassault Mirage 2000](https://sketchfab.com/3d-models/dassault-mirage-2000-fighter-jet-free-aca93654c4684c5282e723c5b2999f67) by [bohmerang](https://sketchfab.com/bohmerang), licensed under [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/). Non-commercial use only.
 - [Boeing F/A-18E/F "Super Hornet"](https://sketchfab.com/3d-models/boeing-fa-18ef-super-hornet-f71e9fea01e24fea9b1b380161d21d38) by [andertan](https://sketchfab.com/andertan), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
 - [MiG 29](https://sketchfab.com/3d-models/mig-29-e1469973864543dfa85d177c160df348) by [Uxman](https://sketchfab.com/Usman1684), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).

@@ -28,6 +28,7 @@ import { approachPoint } from "./landing";
 import { HELIBASE, ZONE } from "./roads";
 import MissionLayer from "./MissionLayer";
 import BanditLayer from "./BanditLayer";
+import Sun from "./Sun";
 import MissionHud from "./MissionHud";
 import PauseMenu from "./PauseMenu";
 import TouchControls from "./TouchControls";
@@ -166,7 +167,7 @@ function App(props: Props) {
 
   return (
     <>
-      <Canvas onCreated={() => setIsCanvasLoaded(true)} dpr={IS_TOUCH ? [1, 1.25] : 1} gl={IS_TOUCH ? { antialias: false, powerPreference: "high-performance" } : undefined}>
+      <Canvas shadows={!IS_TOUCH} onCreated={() => setIsCanvasLoaded(true)} dpr={IS_TOUCH ? [1, 1.25] : 1} gl={IS_TOUCH ? { antialias: false, powerPreference: "high-performance" } : undefined}>
         <KeyboardControls
           map={[
             { name: "forward", keys: ["ArrowUp", "KeyW"] },
@@ -202,7 +203,7 @@ function App(props: Props) {
           <SetupCamera />
           <PauseLoop paused={paused} />
           <ReadySignal onReady={props.onReady} />
-          <directionalLight position={[180, 220, 80]} intensity={aerial ? 1.4 : 1.2} />
+          <Sun intensity={aerial ? 1.4 : 1.2} shadows={!aerial && !IS_TOUCH} />
           <ambientLight intensity={aerial ? 1.6 : 0.58} />
           {aerial && <ThermalView />}
         </KeyboardControls>

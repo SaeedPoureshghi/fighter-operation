@@ -17,7 +17,9 @@ export const MISSION = {
   // Gun hits the hostage vehicle withstands (about 3 s of cannon fire).
   hostageHits: 40,
   hull: 3,
-  // Seconds of predicted flight before impact when "PULL UP" appears.
+  // "PULL UP" shows below this altitude, in the feet the HUD reads.
+  pullUpAltitude: 700,
+  // It also shows this many seconds before a predicted impact, such as with a mountain.
   pullUpWarning: 2.5,
   // Missile evasion in the final seconds before impact.
   evadeWindow: 1.5,

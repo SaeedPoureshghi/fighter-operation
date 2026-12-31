@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
-import { HELIBASE, ROAD_GLSL, ZONE, nearRoad, outsideZone, roadTexture } from "./roads";
-import { AIRBASE_GLSL, distanceToAirbase, inAirbaseClearZone } from "./airbaseLayout";
-import { BEACH_WIDTH, COAST_GLSL, SEA_LEVEL, inland, shoreHeight } from "./coast";
+import { HELIBASE, ZONE, nearRoad, outsideZone } from "./roads";
+import { distanceToAirbase, inAirbaseClearZone } from "./airbaseLayout";
+import { SEA_LEVEL, inland, shoreHeight } from "./coast";
 
 export const CHUNK_SIZE = 800;
 export const CHUNK_SEGMENTS = 16;
@@ -167,32 +167,6 @@ export const getPlotsAround = (x: number, z: number, radius: number) => {
   return plots;
 };
 
-export const generateSandTexture = () => {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const context = canvas.getContext("2d");
-  if (!context) return canvas;
-
-  const image = context.createImageData(canvas.width, canvas.height);
-
-  for (let y = 0; y < canvas.height; y++) {
-    for (let x = 0; x < canvas.width; x++) {
-      const i = (y * canvas.width + x) * 4;
-      const n =
-        noise.noise(x / 48, y / 48, 0.2) * 18 +
-        noise.noise(x / 16, y / 16, 1.4) * 8;
-      image.data[i] = 194 + n;
-      image.data[i + 1] = 160 + n * 0.85;
-      image.data[i + 2] = 108 + n * 0.55;
-      image.data[i + 3] = 255;
-    }
-  }
-
-  context.putImageData(image, 0, 0);
-  return canvas;
-};
-
 // Patches of greenery scattered over the desert. The same formula runs in the ground shader.
 export const GREEN_GLSL = `
   float greenField(vec2 p) {
@@ -205,50 +179,3 @@ export const greenField = (x: number, z: number) =>
   0.35 * Math.sin(x / 97 + z / 131) +
   0.2 * Math.sin(z / 71 - x / 113);
 export const GREEN_THRESHOLD = 0.45;
-
-export const createSandMaterial = (canvas: HTMLCanvasElement) => {
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(CHUNK_SIZE / 80, CHUNK_SIZE / 80);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  const material = new THREE.MeshLambertMaterial({ map: texture });
-  // Paint packed-dirt roads with tire ruts over the sand.
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.roadMap = { value: roadTexture() };
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vRoadPos;")
-      .replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nvRoadPos = (modelMatrix * vec4(transformed, 1.0)).xz;"
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec2 vRoadPos;\n${ROAD_GLSL}\n${GREEN_GLSL}\n${COAST_GLSL}\n${AIRBASE_GLSL}`)
-      .replace(
-        "#include <map_fragment>",
-        `#include <map_fragment>
-        float rd = roadDist(vRoadPos);
-        float grain = dot(diffuseColor.rgb, vec3(0.333));
-        float shore = inland(vRoadPos);
-        float beach = ${(BEACH_WIDTH).toFixed(1)};
-        float roadMask = (1.0 - smoothstep(20.0, 30.0, rd + (grain - 0.35) * 30.0)) * smoothstep(beach, beach + 200.0, shore);
-        float rut = 1.0 - smoothstep(1.5, 4.0, abs(rd - 10.0));
-        vec3 dirt = diffuseColor.rgb * vec3(0.62, 0.56, 0.52) * (1.0 - rut * 0.25);
-        float field = greenField(vRoadPos) + (grain - 0.35) * 1.5;
-        float grass = smoothstep(${GREEN_THRESHOLD.toFixed(2)}, ${(GREEN_THRESHOLD + 0.3).toFixed(2)}, field)
-          * smoothstep(40.0, 90.0, rd) * smoothstep(beach, beach + 150.0, shore)
-          * smoothstep(20.0, 120.0, min(airbaseDist(vRoadPos), length(vRoadPos - vec2(${HELIBASE.x.toFixed(1)}, ${HELIBASE.z.toFixed(1)})) - ${HELIBASE.radius.toFixed(1)}));
-        vec3 green = grain * mix(vec3(0.75, 0.8, 0.3), vec3(0.42, 0.66, 0.2), smoothstep(0.6, 1.1, field));
-        diffuseColor.rgb = mix(diffuseColor.rgb, green, grass * 0.75);
-        diffuseColor.rgb = mix(diffuseColor.rgb, dirt, roadMask);
-        // Pale dry beach sand, darker where the waves wet it.
-        float onBeach = 1.0 - smoothstep(beach * 0.6, beach * 1.1, shore + (grain - 0.35) * 200.0);
-        vec3 beachSand = (0.2 + grain * 0.6) * vec3(1.85, 1.45, 0.85);
-        float wet = 1.0 - smoothstep(15.0, 70.0, shore + (grain - 0.35) * 60.0);
-        beachSand *= mix(vec3(1.0), vec3(0.55, 0.52, 0.5), wet);
-        diffuseColor.rgb = mix(diffuseColor.rgb, beachSand, onBeach);`
-      );
-  };
-  return material;
-};
