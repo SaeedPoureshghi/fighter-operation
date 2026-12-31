@@ -30,6 +30,47 @@ const fitMaterial = (gltf: GLTF, mesh: THREE.Mesh) => {
   return copy;
 };
 
+// Repainted materials, kept apart so the player's jet keeps its own colours.
+const painted = new Map<string, THREE.Material>();
+
+// Camouflage patches are laid out on the airframe itself, `radius` being the mesh's size.
+const paintMaterial = (base: THREE.Material, [light, dark]: [string, string], radius: number) => {
+  // The canopy glass stays as it is.
+  if (base.transparent) return base;
+  const key = `${base.uuid}:${light}:${dark}:${radius}`;
+  let copy = painted.get(key);
+  if (!copy) {
+    copy = base.clone();
+    const uniforms = {
+      paintLight: { value: new THREE.Color(light) },
+      paintDark: { value: new THREE.Color(dark) },
+      patchScale: { value: 1 / radius },
+    };
+    copy.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform float patchScale;\nvarying vec3 vPatch;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPatch = position * patchScale;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform vec3 paintLight;\nuniform vec3 paintDark;\nvarying vec3 vPatch;")
+        .replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+          // Overlapping waves make irregular blotches with crisp edges.
+          vec3 q = vPatch * 7.0;
+          q += 0.9 * sin(q.yzx * 1.7 + 1.3);
+          float blotch = sin(q.x) + sin(q.y * 1.3 + 2.0) + sin(q.z * 0.9 + 4.0);
+          vec3 camo = mix(paintLight, paintDark, smoothstep(-0.08, 0.08, blotch));
+          // Only the brightness of the skin survives, so panel lines still show.
+          diffuseColor.rgb = camo * (0.35 + 1.8 * dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)));`
+        );
+    };
+    copy.customProgramCacheKey = () => key;
+    painted.set(key, copy);
+  }
+  return copy;
+};
+
 const Model = ({ length, aircraft }: { length: number; aircraft: Aircraft }) => {
   const gltf = useGLTF(aircraft.url) as unknown as GLTF;
 
@@ -43,7 +84,13 @@ const Model = ({ length, aircraft }: { length: number; aircraft: Aircraft }) => 
       child.frustumCulled = false;
       if (aircraft.hide?.test(child.name)) child.visible = false;
       const mesh = child as THREE.Mesh;
-      if (mesh.isMesh) mesh.material = converted.get(mesh.material as THREE.Material) ?? mesh.material;
+      if (mesh.isMesh) {
+        const fitted = converted.get(mesh.material as THREE.Material) ?? (mesh.material as THREE.Material);
+        if (aircraft.paint) {
+          mesh.geometry.computeBoundingSphere();
+          mesh.material = paintMaterial(fitted, aircraft.paint, mesh.geometry.boundingSphere!.radius);
+        } else mesh.material = fitted;
+      }
     });
 
     const turned = new THREE.Group();

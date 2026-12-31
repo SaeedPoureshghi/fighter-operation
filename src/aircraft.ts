@@ -5,7 +5,7 @@ export type AircraftId = "f22" | "f18" | "mig29";
 // Every jet flies the same; only the model and its fitting points differ.
 // Points are fractions of the jet's length: +Z forward, +X left.
 export interface Aircraft {
-  id: AircraftId | "mirage";
+  id: AircraftId | "enemy";
   name: string;
   title: string;
   url: string;
@@ -19,6 +19,8 @@ export interface Aircraft {
   tips: [number, number, number];
   // Parts to leave out, such as lowered landing gear.
   hide?: RegExp;
+  // Repaint in two-tone camouflage, keeping the detail of the original skin.
+  paint?: [string, string];
 }
 
 const url = (file: string) => `${import.meta.env.BASE_URL}models/${file}`;
@@ -29,8 +31,8 @@ export const AIRCRAFT: (Aircraft & { id: AircraftId })[] = [
   { id: "mig29", name: "MiG-29", title: "Fulcrum", url: url("mig_29.glb"), yaw: 0, nozzle: [0.058, -0.072, -0.41], flatNozzle: false, gear: { y: -0.06, nose: 0.17, main: -0.12, spread: 0.09 }, tips: [0.32, -0.05, -0.2] },
 ];
 
-// The enemy fighter. It can't be picked, so it stays out of the list above.
-export const MIRAGE: Aircraft = { id: "mirage", name: "Mirage", title: "2000", url: url("mirage-2000.glb"), yaw: -Math.PI / 2, nozzle: [0, -0.05, -0.45], flatNozzle: false, gear: { y: -0.07, nose: 0.2, main: -0.1, spread: 0.07 }, tips: [0.3, -0.05, -0.2], hide: /landingOn/i };
+// The enemy fighter: a MiG-29 in green. It can't be picked, so it stays out of the list above.
+export const ENEMY: Aircraft = { ...AIRCRAFT[2], id: "enemy", paint: ["#6b9a35", "#27481c"] };
 
 const KEY = "fighterops.aircraft";
 const find = (id: string | null) => AIRCRAFT.find((a) => a.id === id);

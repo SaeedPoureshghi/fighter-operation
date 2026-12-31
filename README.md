@@ -10,7 +10,7 @@ Built with React, TypeScript, Vite, Three.js and React Three Fiber.
 2. Learn the controls in optional training, or go straight to the fight.
 3. Take off and fly to the combat zone.
 4. Destroy four enemy sites (radar, fuel depot, ammo dump and command post) and 10 convoy vehicles before the hostage convoy reaches the enemy helicopter base.
-5. Destroy the helicopter at that base. Two enemy Mirage 2000 fighters guard it and have to be shot down first.
+5. Destroy the helicopter at that base. Two enemy MiG-29 fighters guard it and have to be shot down first.
    On the flight home, three attack boats off the island open fire and have to be sunk before landing.
 6. Return to the airbase and land.
 
@@ -87,7 +87,6 @@ Social preview links are made absolute automatically by `functions/_middleware.j
 
 - Ground textures ([sand](https://polyhaven.com/a/sand_01), [rock](https://polyhaven.com/a/aerial_rocks_02), [grass](https://polyhaven.com/a/aerial_grass_rock)) from Poly Haven, CC0.
 - [Patrol Boat I](https://sketchfab.com/3d-models/patrol-boat-i-8df5b3bb282742a4a40fd3900502a6c0) by [gogiart](https://sketchfab.com/agt14032013), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Simplified for this game.
-- [Dassault Mirage 2000](https://sketchfab.com/3d-models/dassault-mirage-2000-fighter-jet-free-aca93654c4684c5282e723c5b2999f67) by [bohmerang](https://sketchfab.com/bohmerang), licensed under [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/). Non-commercial use only.
 - [Boeing F/A-18E/F "Super Hornet"](https://sketchfab.com/3d-models/boeing-fa-18ef-super-hornet-f71e9fea01e24fea9b1b380161d21d38) by [andertan](https://sketchfab.com/andertan), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
 - [MiG 29](https://sketchfab.com/3d-models/mig-29-e1469973864543dfa85d177c160df348) by [Uxman](https://sketchfab.com/Usman1684), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
 - [Bell UH-1 Iroquois (Huey)](https://sketchfab.com/3d-models/bell-uh-1-iroquois-huey-f3ca0e7bfcd5479d900e76438be0d76f) by [helijah](https://sketchfab.com/helijah), under the [Sketchfab Standard license](https://sketchfab.com/licenses).

@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import FighterModel from "./FighterModel";
-import { MIRAGE } from "./aircraft";
+import { ENEMY } from "./aircraft";
 import { BANDIT_LENGTH, bandits, updateBandits } from "./bandits";
 import { CombatEffects } from "./combatEffects";
 import { isAirborne } from "./gamePhase";
@@ -68,7 +68,7 @@ const BanditLayer = ({ poseRef }: { poseRef: React.MutableRefObject<DronePose> }
       {Array.from({ length: MISSION.bandits }, (_, i) => (
         <group key={i} ref={(g) => (groups.current[i] = g)} visible={false}>
           <Suspense fallback={null}>
-            {needed && <FighterModel length={BANDIT_LENGTH} aircraft={MIRAGE} />}
+            {needed && <FighterModel length={BANDIT_LENGTH} aircraft={ENEMY} />}
           </Suspense>
         </group>
       ))}

@@ -103,7 +103,7 @@ export const RADIO_COMMANDS: Record<RadioCommandId, RadioCommand> = {
   },
   "bandits": {
     id: "bandits",
-    text: "Raptor, Overlord! Bandits, bandits! Enemy Mirage fighters in sight near the base. Shoot them down before you go for that helicopter!",
+    text: "Raptor, Overlord! Bandits, bandits! Enemy MiG fighters in sight near the base. Shoot them down before you go for that helicopter!",
     hint: "Shoot down the enemy fighters",
     tone: "urgent",
   },

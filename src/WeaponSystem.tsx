@@ -579,7 +579,7 @@ const WeaponSystem = () => {
     lock.label = vehicle
       ? `${vehicle.parked ? "PARKED " : ""}${vehicle.kind.toUpperCase()}`
       : launcher
-        ? isSite(launcher) ? SITE_NAMES[launcher.site] : isBoat(launcher) ? "ATTACK BOAT" : isBandit(launcher) ? "MIRAGE" : isHelicopter(launcher) ? "HELICOPTER" : "SAM SITE"
+        ? isSite(launcher) ? SITE_NAMES[launcher.site] : isBoat(launcher) ? "ATTACK BOAT" : isBandit(launcher) ? "MIG-29" : isHelicopter(launcher) ? "HELICOPTER" : "SAM SITE"
         : item
           ? "INFANTRY"
           : "GRID";

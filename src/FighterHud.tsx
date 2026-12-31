@@ -4,7 +4,7 @@ import { AFTERBURNER_SPEED, fighterFrame, FEET_PER_UNIT } from "./fighterFrame";
 import { returnGuide } from "./returnGuide";
 
 const GUIDE_TITLES = { inbound: "PROCEED TO CONVOY", return: "RETURN TO COMBAT ZONE", home: "RETURN TO BASE", hunt: "DESTROY THE HELICOPTER", bandit: "SHOOT DOWN THE FIGHTERS", boat: "SINK THE ATTACK BOATS", site: "DESTROY THE ENEMY SITES" };
-const GUIDE_LABELS = { inbound: "CONVOY", return: "CONVOY", home: "APPROACH", hunt: "HELICOPTER", bandit: "MIRAGE", boat: "BOAT", site: "SITE" };
+const GUIDE_LABELS = { inbound: "CONVOY", return: "CONVOY", home: "APPROACH", hunt: "HELICOPTER", bandit: "BANDIT", boat: "BOAT", site: "SITE" };
 const READY_MS = 1600;
 const ARC = 2 * Math.PI * 40;
 
@@ -13,7 +13,7 @@ const setText = (el: Element | null, text: string) => {
 };
 
 const targetName = (id: string) =>
-  id === "helicopter" ? "HELI" : id.startsWith("bandit") ? "MIRAGE" : id.startsWith("vehicle") ? "VEH" : id.startsWith("launcher") ? "SAM" : id ? "INF" : "";
+  id === "helicopter" ? "HELI" : id.startsWith("bandit") ? "MIG" : id.startsWith("vehicle") ? "VEH" : id.startsWith("launcher") ? "SAM" : id ? "INF" : "";
 
 // Helmet-style reticle and flight readouts for the fighter view.
 const FighterHud = () => {
