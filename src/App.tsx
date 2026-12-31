@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { KeyboardControls, useProgress } from "@react-three/drei";
-import "./App.css";
+import "./progressBridge";
 import FighterController from "./FighterController";
 import ReturnGuideLayer from "./ReturnGuideLayer";
 import WorldMap, { DronePose } from "./WorldMap";

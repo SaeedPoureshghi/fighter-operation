@@ -6,6 +6,7 @@ import FighterModel from "./FighterModel";
 import Afterburner from "./Afterburner";
 import { FIGHTER_LENGTH } from "./fighterFrame";
 import { Aircraft, useAircraft } from "./aircraft";
+import "./progressBridge";
 
 const LENGTH = 2;
 const BASE_YAW = -0.6;

@@ -1,6 +1,9 @@
-import { useCallback, useState } from "react";
-import App from "./App";
+import { Suspense, lazy, useCallback, useState } from "react";
 import SplashScreen from "./SplashScreen";
+
+// The game is split off so the menu can show first. It starts downloading straight away.
+const appModule = import("./App");
+const App = lazy(() => appModule);
 
 const Home = () => {
   const [isReady, setIsReady] = useState(false);
@@ -10,7 +13,9 @@ const Home = () => {
 
   return (
     <>
-      <App onReady={handleReady} started={!showSplash} />
+      <Suspense fallback={null}>
+        <App onReady={handleReady} started={!showSplash} />
+      </Suspense>
       {showSplash && <SplashScreen ready={isReady} onDone={hideSplash} />}
     </>
   );

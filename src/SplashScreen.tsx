@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useProgress } from "@react-three/drei";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import "./SplashScreen.css";
 import { startIntroMusic } from "./introMusic";
-import SplashFighter from "./SplashFighter";
+import { getLoading, useLoadingActive } from "./loadingState";
 import { getSoundSettings } from "./soundEffects";
 import { AIRCRAFT, getAircraft, selectAircraft, useAircraft } from "./aircraft";
 import { DEBUG_START } from "./missionConfig";
 import { IS_TOUCH, enterFullscreen } from "./touch";
+
+// The jet needs the 3D engine, so it arrives after the menu is already on screen.
+const fighterModule = import("./SplashFighter");
+const SplashFighter = lazy(() => fighterModule);
 
 // Debug starts skip the aircraft picker.
 const PICK = !DEBUG_START;
@@ -91,7 +94,7 @@ const SplashScreen = ({ ready, onDone }: SplashScreenProps) => {
   const aircraft = useAircraft();
   const [loaded, setLoaded] = useState(false);
   // Picking another jet downloads it, and the mission waits for that.
-  const fetching = useProgress((s) => s.active);
+  const fetching = useLoadingActive();
   const canStart = loaded && !fetching;
   const keyHandler = useRef<((e: KeyboardEvent) => void) | null>(null);
   useEffect(() => {
@@ -148,7 +151,7 @@ const SplashScreen = ({ ready, onDone }: SplashScreenProps) => {
         elapsed >= MAX_VISIBLE_MS;
 
       // Creep forward while loading, then run to 100 once the game is ready.
-      const { progress: loaded, active } = useProgress.getState();
+      const { progress: loaded, active } = getLoading();
       const timed = Math.min(1, elapsed / MIN_VISIBLE_MS);
       const assets = active ? loaded / 100 : readyRef.current ? 1 : 0.5;
       const target = done ? 100 : Math.min(92, timed * 60 + assets * 25 + elapsed / 1000);
@@ -219,7 +222,9 @@ const SplashScreen = ({ ready, onDone }: SplashScreenProps) => {
       <div className="splash-grid" />
       <div className="splash-radar" />
       <div className="splash-vignette" />
-      <SplashFighter onReady={showFighter} onError={dropFighter} />
+      <Suspense fallback={null}>
+        <SplashFighter onReady={showFighter} onError={dropFighter} />
+      </Suspense>
 
       <div className="splash-frame" aria-hidden="true">
         <i />
