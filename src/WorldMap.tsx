@@ -5,6 +5,7 @@ import {
   worldToChunk,
   type BuildingPlot,
 } from "./desertWorld";
+import { getSiteTargets } from "./sites";
 import { getActiveSoldiers } from "./soldiers";
 import { getHostageVehicle, getVehicles } from "./convoys";
 import { combatState } from "./combatState";
@@ -155,6 +156,14 @@ const WorldMap = ({ poseRef, openable = false }: WorldMapProps) => {
         const x = clamp(pose.x - vehicle.x);
         const y = clamp(pose.z - vehicle.z);
         context.fillRect(x - 2.5, y - 2.5, 5, 5);
+      });
+      context.fillStyle = "#e0261b";
+      context.strokeStyle = "#fff";
+      getSiteTargets().forEach((site) => {
+        const x = clamp(pose.x - site.x);
+        const y = clamp(pose.z - site.z);
+        context.fillRect(x - 4.5, y - 4.5, 9, 9);
+        context.strokeRect(x - 4.5, y - 4.5, 9, 9);
       });
       const hostage = getHostageVehicle();
       if (hostage && !hostage.wrecked) {

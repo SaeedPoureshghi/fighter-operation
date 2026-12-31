@@ -5,6 +5,7 @@ import { getVehicles } from "./convoys";
 import { returnGuide } from "./returnGuide";
 import { HELIBASE, ZONE, outsideZone } from "./roads";
 import { mission } from "./mission";
+import { getSiteTargets } from "./sites";
 import { boatsAlerted, getBoatTargets } from "./boats";
 import { getBanditTargets } from "./bandits";
 import { MISSION } from "./missionConfig";
@@ -133,11 +134,26 @@ const ReturnGuideLayer = ({ poseRef }: { poseRef: React.MutableRefObject<DronePo
       }
       if (nearest < Infinity) bestDistance = nearest;
       const outside = outsideZone(pose.x, pose.z);
-      if (returnGuide.inbound) {
+      const sites = getSiteTargets();
+      if (!returnGuide.inbound && outside === 0 && sites.length) {
+        // Inside the combat zone the waypoint leads to the nearest enemy site.
+        bestDistance = Infinity;
+        for (const s of sites) {
+          const d = Math.max(1, Math.hypot(s.x - pose.x, s.z - pose.z));
+          if (d < bestDistance) {
+            bestDistance = d;
+            best = { x: s.x, y: 30, z: s.z };
+          }
+        }
+        returnGuide.mode = "site";
+        returnGuide.active = true;
+      } else if (returnGuide.inbound) {
         returnGuide.mode = "inbound";
         returnGuide.inbound = outside > 0;
         returnGuide.active = returnGuide.inbound;
       } else {
+        // Coming from site guidance, start the zone warning afresh.
+        if (returnGuide.mode !== "return") returnGuide.active = false;
         returnGuide.mode = "return";
         if (!returnGuide.active && outside > MISSION.zoneWarn) {
           returnGuide.active = true;
@@ -148,7 +164,7 @@ const ReturnGuideLayer = ({ poseRef }: { poseRef: React.MutableRefObject<DronePo
       }
     }
     // Up close the chevrons would only cover the target.
-    mesh.visible = returnGuide.active && returnGuide.mode !== "bandit" && !(returnGuide.mode === "hunt" && bestDistance < 1200);
+    mesh.visible = returnGuide.active && returnGuide.mode !== "bandit" && !(returnGuide.mode === "site" && bestDistance < 1200) && !(returnGuide.mode === "hunt" && bestDistance < 1200);
     if (!returnGuide.active) return;
 
     const fx = Math.sin(pose.yaw);

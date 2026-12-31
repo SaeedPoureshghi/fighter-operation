@@ -9,7 +9,7 @@ Built with React, TypeScript, Vite, Three.js and React Three Fiber.
 1. Choose an F-22 Raptor, F/A-18 Super Hornet or MiG-29 Fulcrum.
 2. Learn the controls in optional training, or go straight to the fight.
 3. Take off and fly to the combat zone.
-4. Eliminate 50 soldiers and destroy 10 convoy vehicles before the hostage convoy reaches the enemy helicopter base.
+4. Destroy four enemy sites (radar, fuel depot, ammo dump and command post) and 10 convoy vehicles before the hostage convoy reaches the enemy helicopter base.
 5. Destroy the helicopter at that base. Two enemy Mirage 2000 fighters guard it and have to be shot down first.
    On the flight home, three attack boats off the island open fire and have to be sunk before landing.
 6. Return to the airbase and land.
@@ -46,7 +46,7 @@ yarn install
 yarn dev
 ```
 
-Open https://localhost:5173 and accept the self-signed certificate.
+Open http://localhost:5173.
 
 | Command | Purpose |
 | --- | --- |

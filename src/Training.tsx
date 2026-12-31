@@ -226,7 +226,7 @@ const Training = ({ onFight }: { onFight: () => void }) => {
         <div className="training-card">
           <div className="training-kicker">TRAINING COMPLETE</div>
           <h2 id="training-title">Are you ready to fight?</h2>
-          <p>Enemy convoys, soldiers and missile launchers are waiting in the combat zone.</p>
+          <p>Enemy sites, convoys and missile launchers are waiting in the combat zone.</p>
           <div className="training-actions">
             <button type="button" className="primary danger" onClick={fight}>
               Yes, fight! <kbd>Y</kbd>

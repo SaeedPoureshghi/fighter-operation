@@ -50,7 +50,7 @@ const MissionHud = () => {
       {sinceHit < 900 && <div className="mission-hit" style={{ opacity: 1 - sinceHit / 900 }} />}
       <aside className="mission-hud" aria-label="Mission objectives">
         <h4>{home ? "RETURN TO BASE" : "OBJECTIVES"}</h4>
-        <Goal label="Soldiers" value={mission.soldiers} goal={MISSION.soldiers} />
+        <Goal label="Enemy sites" value={mission.sites} goal={MISSION.sites} />
         <Goal label="Vehicles" value={mission.vehicles} goal={MISSION.vehicles} />
         <Goal label="Helicopter" value={mission.helicopterDown ? 1 : 0} goal={1} locked={!home && !hunt} />
         {home ? (

@@ -17,6 +17,7 @@ export const LOSS_TEXT: Record<LossReason, { title: string; detail: string; radi
 export const mission = {
   stage: "combat" as "combat" | "hunt" | "returning" | "won" | "lost",
   soldiers: 0,
+  sites: 0,
   vehicles: 0,
   launchers: 0,
   hull: MISSION.hull,
@@ -73,27 +74,33 @@ const completeObjectives = () => {
 };
 
 // Progress calls along the way to each objective.
-const SOLDIER_STEPS: Record<number, RadioCommandId> = { 10: "soldiers-10", 25: "soldiers-25", 40: "soldiers-40" };
+const SITE_STEPS: Record<number, RadioCommandId> = { 2: "sites-2" };
 const VEHICLE_STEPS: Record<number, RadioCommandId> = { 3: "vehicles-3", 5: "vehicles-5", 8: "vehicles-8" };
 
-const checkObjectives = (kind: "soldiers" | "vehicles", done: boolean) => {
-  const steps = kind === "soldiers" ? SOLDIER_STEPS : VEHICLE_STEPS;
+const checkObjectives = (kind: "sites" | "vehicles", done: boolean) => {
+  const steps = kind === "sites" ? SITE_STEPS : VEHICLE_STEPS;
   const step = steps[mission[kind]];
   // A newer call replaces an older one still waiting for the same objective.
   if (step || done) mission.radio = mission.radio.filter((id) => !id.startsWith(`${kind}-`));
-  if (mission.soldiers >= MISSION.soldiers && mission.vehicles >= MISSION.vehicles) {
-    mission.radio = mission.radio.filter((id) => !/^(soldiers|vehicles|objective|hostage)-/.test(id));
+  if (mission.sites >= MISSION.sites && mission.vehicles >= MISSION.vehicles) {
+    mission.radio = mission.radio.filter((id) => !/^(sites|vehicles|objective|hostage)-/.test(id));
     startHunt();
   } else if (done) {
-    announce(kind === "soldiers" ? "INFANTRY OBJECTIVE COMPLETE" : "CONVOY OBJECTIVE COMPLETE");
+    announce(kind === "sites" ? "ENEMY SITES DESTROYED" : "CONVOY OBJECTIVE COMPLETE");
     say(`objective-${kind}`);
   } else if (step) say(step);
 };
 
+// Soldiers are only counted for the result screen.
 export const recordSoldier = (protectedTarget: boolean) => {
-  if (!missionLive() || protectedTarget) return;
-  mission.soldiers++;
-  checkObjectives("soldiers", mission.soldiers === MISSION.soldiers);
+  if (missionLive() && !protectedTarget) mission.soldiers++;
+};
+
+export const recordSite = () => {
+  if (!missionLive()) return;
+  mission.sites++;
+  if (mission.sites < MISSION.sites) announce(`SITE DESTROYED · ${MISSION.sites - mission.sites} LEFT`);
+  checkObjectives("sites", mission.sites === MISSION.sites);
 };
 
 export const recordVehicle = (hostageConvoy: boolean, hostage: boolean) => {
@@ -183,7 +190,7 @@ export const updateMission = (dt: number) => {
 };
 
 if (DEBUG_START === "returning" || DEBUG_START === "hunt") {
-  mission.soldiers = MISSION.soldiers;
+  mission.sites = MISSION.sites;
   mission.vehicles = MISSION.vehicles;
   if (DEBUG_START === "hunt") startHunt();
   else completeObjectives();

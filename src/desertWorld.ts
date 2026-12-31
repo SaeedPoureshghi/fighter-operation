@@ -1,3 +1,4 @@
+import { SITE_CLEARANCE, getSiteSpots } from "./siteLayout";
 import * as THREE from "three";
 import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 import { HELIBASE, ZONE, nearRoad, outsideZone, roadDistance } from "./roads";
@@ -43,6 +44,9 @@ export const distanceToBase = (x: number, z: number) =>
   Math.min(distanceToAirbase(x, z), Math.max(0, Math.hypot(x - HELIBASE.x, z - HELIBASE.z) - HELIBASE.radius));
 export const nearBase = (x: number, z: number, margin: number) => distanceToBase(x, z) < margin;
 
+const SITE_FLAT = 120;
+const SITE_GRADE = 320;
+
 export const desertHeightAt = (x: number, z: number) => {
   const ripples =
     noise.noise(x / 280, z / 280, 0.4) * 3.2 +
@@ -60,7 +64,14 @@ export const desertHeightAt = (x: number, z: number) => {
   const dunes = Math.max(0, ridge) ** 3 * 60 * region * open * off * (1 - wadiAt(x, z));
   // The airbase island is low and flat.
   const island = islandInland(x, z) > -200 ? 0.1 : 1;
-  return Math.max(-1, GROUND_HEIGHT + ripples * flat + (dunes - wadi * 4) * island);
+  const height = Math.max(-1, GROUND_HEIGHT + ripples * flat + (dunes - wadi * 4) * island);
+  // Enemy sites are graded level, easing back into the land around them.
+  let level = 1;
+  for (const site of getSiteSpots()) {
+    if (Math.abs(x - site.x) > SITE_GRADE || Math.abs(z - site.z) > SITE_GRADE) continue;
+    level = Math.min(level, THREE.MathUtils.smoothstep(Math.hypot(x - site.x, z - site.z), SITE_FLAT, SITE_GRADE));
+  }
+  return GROUND_HEIGHT + (height - GROUND_HEIGHT) * level;
 };
 
 // Ground shape in the fighter view, where the land slopes down into the sea.
@@ -81,7 +92,9 @@ const HOUSE_DENSITY = 0.85;
 // Room for each house and its walled yard.
 const HOUSE_SPACING = 62;
 
-export const generateChunkPlots = (cx: number, cz: number): BuildingPlot[] => {
+export const generateChunkPlots = (cx: number, cz: number): BuildingPlot[] => withSites(cx, cz, chunkPlots(cx, cz));
+
+const chunkPlots = (cx: number, cz: number): BuildingPlot[] => {
   const rng = createRng(hashChunk(cx, cz) || 1);
   const keepRng = createRng((hashChunk(cx, cz) ^ 0x9e3779b9) || 1);
   const plots: BuildingPlot[] = [];
@@ -146,7 +159,7 @@ export const generateChunkPlots = (cx: number, cz: number): BuildingPlot[] => {
   if (keepRng() < 0.36 || spawnAhead) {
     const squadX = originX + 150 + keepRng() * (CHUNK_SIZE - 300);
     const squadZ = originZ + 150 + keepRng() * (CHUNK_SIZE - 300);
-    const squadSize = 4 + Math.floor(keepRng() * 3);
+    const squadSize = 6 + Math.floor(keepRng() * 3);
     const heading = keepRng() * Math.PI * 2;
     // Keep squads well clear, since they roam around their spawn.
     if (nearBase(squadX, squadZ, 600) || inAirbaseClearZone(squadX, squadZ, 600)) return plots;
@@ -163,6 +176,28 @@ export const generateChunkPlots = (cx: number, cz: number): BuildingPlot[] => {
   }
 
   return plots;
+};
+
+// Keeps the enemy sites clear of houses and squads, and posts guards beside them.
+const withSites = (cx: number, cz: number, plots: BuildingPlot[]) => {
+  const sites = getSiteSpots();
+  const kept = plots.filter((p) => !sites.some((s) => Math.hypot(p.x - s.x, p.z - s.z) < SITE_CLEARANCE));
+  sites.forEach((site, n) => {
+    const x = site.x + 190;
+    const z = site.z;
+    if (worldToChunk(x) !== cx || worldToChunk(z) !== cz) return;
+    for (let i = 0; i < 6; i++) {
+      kept.push({
+        id: `${cx}:${cz}:armys${n}:${i}`,
+        x: x + ((i % 2) - 0.5) * 26,
+        z: z + Math.floor(i / 2) * 30,
+        height: 18 + (i % 3) * 1.5,
+        rotation: n,
+        kind: "army",
+      });
+    }
+  });
+  return kept;
 };
 
 export const getPlotsAround = (x: number, z: number, radius: number) => {

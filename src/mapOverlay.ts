@@ -3,6 +3,7 @@ import { BEACH_WIDTH, LAND_LIMIT, coastX, inland } from "./coast";
 import { HELIBASE, HOSTAGE_ROAD, LOOP_ROAD, Road, ZONE, nearRoad } from "./roads";
 import { rocksInRow } from "./rockLayout";
 import { chunkHasLauncher, getLaunchers } from "./airDefense";
+import { SITE_NAMES, getSiteTargets } from "./sites";
 import { getEscorts, getSquadMembers } from "./soldiers";
 import { VEHICLE_SPECS, getConvoys, predictVehicle } from "./convoys";
 import { combatState } from "./combatState";
@@ -336,6 +337,19 @@ export const drawOverlay = (
     ctx.fill();
     ctx.stroke();
     if (!far) targets.push({ sx: x, sy: y, x: s.x, z: s.z, title: "Infantry squad", detail: `${s.n} soldiers`, color: COLORS.infantry });
+  }
+  if (combat) for (const s of getSiteTargets()) {
+    const x = sx(s.x);
+    const y = sy(s.z);
+    if (!visible(x, y)) continue;
+    const r = far ? 5 : 8;
+    ctx.fillStyle = COLORS.sam;
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    ctx.strokeRect(x - r, y - r, r * 2, r * 2);
+    label(ctx, SITE_NAMES[s.site], x, y - r - 10, "#fff");
+    targets.push({ sx: x, sy: y, x: s.x, z: s.z, title: SITE_NAMES[s.site], detail: "Destroy this site", color: COLORS.sam });
   }
   for (const s of sams) {
     const x = sx(s.x);

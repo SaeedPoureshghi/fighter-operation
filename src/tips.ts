@@ -69,19 +69,6 @@ const TIPS: Tip[] = [
     max: 2,
   },
   {
-    id: "drone",
-    key: "V",
-    text: "Infantry is easier to hit from drone view",
-    due: () =>
-      mission.stage === "combat" &&
-      !ctx.usedDrone &&
-      mission.soldiers < MISSION.soldiers &&
-      ctx.inZone > 10 &&
-      (mission.soldiers >= CFG.droneKills || ctx.inZone > CFG.droneAfter),
-    followed: () => ctx.usedDrone,
-    max: 1,
-  },
-  {
     id: "auto",
     key: "A",
     text: "Auto fire keeps the gun firing for you",

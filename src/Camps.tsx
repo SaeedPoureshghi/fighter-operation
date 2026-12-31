@@ -7,7 +7,7 @@ import { CAMP_HALF, Camp, getCamps } from "./soldiers";
 
 const WALL_HEIGHT = 4.5;
 const WALL_THICKNESS = 1.4;
-const GATE = 14;
+const GATE = 20;
 const MAX_PIECES = 600;
 
 // Each wall as [across, out, length, runs sideways]. The gate is on the far side.

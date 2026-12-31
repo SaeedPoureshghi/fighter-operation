@@ -7,7 +7,9 @@ export const DEBUG_START = params.get("mission");
 const FAST = params.get("fast") === "1";
 
 export const MISSION = {
-  soldiers: 50,
+  // Enemy sites to destroy, and the cannon hits each withstands; one missile does it.
+  sites: 4,
+  siteHits: 14,
   vehicles: 10,
   minEnemyVehicles: 32,
   // Seconds the hostage convoy takes to reach the helicopter base.
@@ -46,8 +48,6 @@ export const MISSION = {
     boostDistance: 3000,
     // Seconds of gunfire before suggesting a missile.
     gunSeconds: 6,
-    droneKills: 5,
-    droneAfter: 90,
   },
   // Enemy fighters guarding the helicopter base.
   bandits: 2,

@@ -27,6 +27,7 @@ import { DEBUG_START } from "./missionConfig";
 import { approachPoint } from "./landing";
 import { HELIBASE, ZONE } from "./roads";
 import MissionLayer from "./MissionLayer";
+import SiteLayer from "./SiteLayer";
 import BoatLayer from "./BoatLayer";
 import BanditLayer from "./BanditLayer";
 import Sun from "./Sun";
@@ -202,6 +203,7 @@ function App(props: Props) {
           {props.started && combat && <MissionLayer poseRef={poseRef} />}
           {props.started && combat && <BanditLayer poseRef={poseRef} />}
           {props.started && combat && <BoatLayer poseRef={poseRef} />}
+          {props.started && combat && <SiteLayer />}
           <SetupCamera />
           <PauseLoop paused={paused} />
           <ReadySignal onReady={props.onReady} />

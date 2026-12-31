@@ -4,7 +4,7 @@ export type RadioCommandId =
   | "missile-launch"
   | "return"
   | "mission-brief"
-  | "objective-soldiers"
+  | "objective-sites"
   | "objective-vehicles"
   | "hostage-half"
   | "hostage-final"
@@ -25,9 +25,7 @@ export type RadioCommandId =
   | "lost-extracted"
   | "lost-crash"
   | "lost-abandon"
-  | "soldiers-10"
-  | "soldiers-25"
-  | "soldiers-40"
+  | "sites-2"
   | "vehicles-3"
   | "vehicles-5"
   | "vehicles-8";
@@ -40,20 +38,10 @@ export interface RadioCommand {
 }
 
 export const RADIO_COMMANDS: Record<RadioCommandId, RadioCommand> = {
-  "soldiers-10": {
-    id: "soldiers-10",
-    text: "Ten hostiles down, Raptor. Keep it up.",
-    hint: "Soldiers 10/50",
-  },
-  "soldiers-25": {
-    id: "soldiers-25",
-    text: "Twenty-five down. You're halfway through their infantry.",
-    hint: "Soldiers 25/50",
-  },
-  "soldiers-40": {
-    id: "soldiers-40",
-    text: "Forty hostiles eliminated. Ten more to go!",
-    hint: "Soldiers 40/50",
+  "sites-2": {
+    id: "sites-2",
+    text: "Two sites down, Raptor. Two more to go!",
+    hint: "Enemy sites 2/4",
   },
   "vehicles-3": {
     id: "vehicles-3",
@@ -72,13 +60,13 @@ export const RADIO_COMMANDS: Record<RadioCommandId, RadioCommand> = {
   },
   "mission-brief": {
     id: "mission-brief",
-    text: "Raptor, this is Overlord. Take out fifty hostiles and ten convoy vehicles. The hostages are being moved to an enemy helicopter base. Finish the job before they get there!",
-    hint: "Kill 50 soldiers and destroy 10 vehicles",
+    text: "Raptor, this is Overlord. Destroy four enemy sites and ten convoy vehicles. The hostages are being moved to an enemy helicopter base. Finish the job before they get there!",
+    hint: "Destroy 4 enemy sites and 10 vehicles",
   },
-  "objective-soldiers": {
-    id: "objective-soldiers",
-    text: "Good work, Raptor. Enemy infantry is down.",
-    hint: "Infantry objective complete",
+  "objective-sites": {
+    id: "objective-sites",
+    text: "Excellent work, Raptor. All enemy sites are destroyed.",
+    hint: "Sites objective complete",
   },
   "objective-vehicles": {
     id: "objective-vehicles",

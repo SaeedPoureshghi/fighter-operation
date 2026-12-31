@@ -27,6 +27,7 @@ const MissionResult = () => {
   if (!shown) return null;
   const won = mission.stage === "won";
   const stats: [string, string | number][] = [
+    ["Enemy sites destroyed", mission.sites],
     ["Soldiers killed", mission.soldiers],
     ["Vehicles destroyed", mission.vehicles],
     ["Helicopter", mission.helicopterDown ? "Destroyed" : "Intact"],

@@ -1,5 +1,5 @@
 // On-screen guidance: into the combat zone, back to it, or home to the airbase.
-export type GuideMode = "inbound" | "return" | "home" | "hunt" | "bandit" | "boat";
+export type GuideMode = "inbound" | "return" | "home" | "hunt" | "bandit" | "boat" | "site";
 
 export const returnGuide = {
   active: false,

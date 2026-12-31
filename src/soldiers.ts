@@ -94,16 +94,16 @@ const GRAVITY = 150;
 const WALK_SPEED = 6.5;
 // Share of the running pose used for a walk.
 const WALK_POSE = 0.42;
-export const CAMP_HALF = 20;
-const CAMP_SPACING = 60;
+export const CAMP_HALF = 34;
+const CAMP_SPACING = 100;
 const SQUAD_SPEED = 42;
 const TURN_RATE = 5;
-const PERSONAL_SPACE = 16;
+const PERSONAL_SPACE = 22;
 // Men at ease stand much closer than men on the march.
-const POST_SPACE = 5;
+const POST_SPACE = 10;
 // Distances from the road center that keep escorts clear of traffic.
 const ROADSIDE_NEAR = 60;
-const ROADSIDE_FAR = 105;
+const ROADSIDE_FAR = 150;
 
 // Kept across chunk reloads so soldiers don't snap back to their spawn points.
 export const soldiers = new Map<string, Soldier>();
@@ -159,7 +159,7 @@ const inCamp = (c: Camp, across: number, out: number) => ({
   x: c.x + Math.sin(c.heading) * out + Math.cos(c.heading) * across,
   z: c.z + Math.cos(c.heading) * out - Math.sin(c.heading) * across,
 });
-const campSpot = (c: Camp) => inCamp(c, rand(-12, 12), rand(-13, 6));
+const campSpot = (c: Camp) => inCamp(c, rand(-25, 25), rand(-26, 18));
 const campGate = (c: Camp) => inCamp(c, rand(-2, 2), CAMP_HALF + 4);
 
 // Where soldier `i` of a post starts, or stands guard.
@@ -169,15 +169,15 @@ const postSpot = (post: Post, i: number) => {
     // Three to each side, a few paces off the bodywork at whatever size it is drawn.
     const size = worldScale().vehicle;
     const side = i % 2 ? 1 : -1;
-    const across = side * ((VEHICLE_HALF_WIDTH * size) + 4 + ((i * 37) % 5));
-    const along = (Math.floor(i / 2) % 3 - 1) * VEHICLE_SPECS[v.kind].length * size * 0.45 + ((i * 53) % 4) - 2;
+    const across = side * (VEHICLE_HALF_WIDTH * size + 9 + ((i * 37) % 5) * 3);
+    const along = (Math.floor(i / 2) % 3 - 1) * VEHICLE_SPECS[v.kind].length * size * 0.9 + ((i * 53) % 4) * 3 - 4;
     return {
       x: v.x + Math.cos(v.heading) * across + Math.sin(v.heading) * along,
       z: v.z - Math.sin(v.heading) * across + Math.cos(v.heading) * along,
     };
   }
   const a = i * 2.4;
-  const r = 7 + (i % 3) * 4;
+  const r = 16 + (i % 3) * 9;
   return { x: post.x + Math.sin(a) * r, z: post.z + Math.cos(a) * r };
 };
 
@@ -192,7 +192,7 @@ const scatterBesideRoad = (count: number, side: number) => {
     for (let attempt = 0; attempt < 20; attempt++) {
       const spot = {
         slotX: side * rand(ROADSIDE_NEAR, ROADSIDE_FAR),
-        slotZ: rand(-60, count * 14),
+        slotZ: rand(-60, count * 24),
       };
       const gap = Math.min(Infinity, ...spots.map((o) => Math.hypot(o.slotX - spot.slotX, o.slotZ - spot.slotZ)));
       if (gap > bestGap) {
@@ -252,7 +252,7 @@ const createEscorts = () => {
       s.heading = p.heading;
       escorts.push(s);
     }
-    c.escortLength = size * 14 + 20;
+    c.escortLength = size * 24 + 20;
   }
 };
 
