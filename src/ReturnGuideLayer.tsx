@@ -5,6 +5,7 @@ import { getVehicles } from "./convoys";
 import { returnGuide } from "./returnGuide";
 import { HELIBASE, ZONE, outsideZone } from "./roads";
 import { mission } from "./mission";
+import { boatsAlerted, getBoatTargets } from "./boats";
 import { getBanditTargets } from "./bandits";
 import { MISSION } from "./missionConfig";
 import { APPROACH_ENTRY, approachPoint, nearestApproach } from "./landing";
@@ -94,6 +95,19 @@ const ReturnGuideLayer = ({ poseRef }: { poseRef: React.MutableRefObject<DronePo
       best = { x: HELIBASE.x, y: 25, z: HELIBASE.z };
       bestDistance = Math.max(1, Math.hypot(best.x - pose.x, best.z - pose.z));
       returnGuide.mode = "hunt";
+      returnGuide.inbound = false;
+      returnGuide.active = true;
+    } else if (mission.stage === "returning" && boatsAlerted()) {
+      // The waypoint follows the nearest attack boat.
+      bestDistance = Infinity;
+      for (const b of getBoatTargets()) {
+        const d = Math.max(1, Math.hypot(b.x - pose.x, b.z - pose.z));
+        if (d < bestDistance) {
+          bestDistance = d;
+          best = { x: b.x, y: 10, z: b.z };
+        }
+      }
+      returnGuide.mode = "boat";
       returnGuide.inbound = false;
       returnGuide.active = true;
     } else if (mission.stage === "returning") {

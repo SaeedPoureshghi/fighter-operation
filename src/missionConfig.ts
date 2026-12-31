@@ -19,6 +19,11 @@ export const MISSION = {
   hull: 3,
   // "PULL UP" shows below this altitude, in the feet the HUD reads.
   pullUpAltitude: 200,
+  // Attack boats on the flight home: distance from the base at which Overlord calls
+  // them out, their firing range, and cannon hits needed to sink one.
+  boatCallRange: 5200,
+  boatFireRange: 1700,
+  boatHits: 6,
   // It also shows this many seconds before a predicted impact, such as with a mountain.
   pullUpWarning: 2.5,
   // Missile evasion in the final seconds before impact.

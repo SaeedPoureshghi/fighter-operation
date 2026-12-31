@@ -15,6 +15,8 @@ export type RadioCommandId =
   | "bandit-lock"
   | "bandit-down"
   | "bandits-clear"
+  | "boats"
+  | "boats-clear"
   | "rtb"
   | "cleared-land"
   | "abandon-warning"
@@ -132,6 +134,18 @@ export const RADIO_COMMANDS: Record<RadioCommandId, RadioCommand> = {
     id: "bandits-clear",
     text: "Nice shooting, Raptor. The skies are clear. Now finish the job. Take out that helicopter.",
     hint: "Destroy the helicopter",
+    tone: "calm",
+  },
+  boats: {
+    id: "boats",
+    text: "Raptor, fast attack boats off the island! They are firing on you. Sink all three before you land!",
+    hint: "Sink the attack boats",
+    tone: "urgent",
+  },
+  "boats-clear": {
+    id: "boats-clear",
+    text: "All three boats sunk. Nice shooting, Raptor. The approach is yours.",
+    hint: "Follow the green path to the airbase",
     tone: "calm",
   },
   "rtb": {

@@ -12,7 +12,7 @@ const FIRST_DELAY_MS = 2500;
 const LINGER_MS = 1200;
 
 // Calls that cut in immediately. Everything else waits for the current call to finish.
-const INTERRUPTS = new Set<RadioCommandId>(["hostage-alert", "missile-launch", "damaged", "critical", "rtb", "heli-hunt", "abandon-warning", "bandits", "bandit-down", "bandits-clear"]);
+const INTERRUPTS = new Set<RadioCommandId>(["hostage-alert", "missile-launch", "damaged", "critical", "rtb", "heli-hunt", "abandon-warning", "bandits", "bandit-down", "bandits-clear", "boats", "boats-clear"]);
 
 // Every line is spoken at most once per mission, except the missile warning.
 const RadioComms = () => {

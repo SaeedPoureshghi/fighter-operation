@@ -18,7 +18,9 @@ type SoundName =
   | "vulcanTail"
   | "missile"
   | "seeker"
-  | "shellPop";
+  | "shellPop"
+  | "boatGun"
+  | "hullHit";
 
 interface PlayOptions {
   volume?: number;
@@ -332,6 +334,27 @@ const renderShellPop = () => {
   });
 };
 
+// A heavy machine gun fired from a boat, heard across the water.
+const renderBoatGun = () => {
+  const thump = createThump(150, 55, 0.02);
+  let low = 0;
+  return render(0.22, (t) => {
+    low += lowPass(400 + 2600 * Math.exp(-t / 0.012)) * (noise() - low);
+    return Math.tanh((low * 3.2 * Math.exp(-t / 0.035) + thump(t) * Math.exp(-t / 0.05)) * 1.6);
+  });
+};
+
+// A bullet striking the airframe: a hard tick, a knock through the structure and ringing metal.
+const renderHullHit = () => {
+  const knock = createThump(420, 140, 0.012);
+  return render(0.32, (t) => {
+    const tick = noise() * Math.exp(-t / 0.004);
+    const ring =
+      Math.sin(2 * Math.PI * 1730 * t) * 0.5 + Math.sin(2 * Math.PI * 2890 * t) * 0.3 + Math.sin(2 * Math.PI * 4410 * t) * 0.2;
+    return Math.tanh((tick * 1.4 + knock(t) * Math.exp(-t / 0.03) + ring * Math.exp(-t / 0.07) * 0.8) * 1.4);
+  });
+};
+
 // Hydraulics pushing the landing gear out, ending with the clunk of the locks.
 const GEAR_LOCK = 1.5;
 const renderGearDown = () => {
@@ -414,6 +437,8 @@ const renderers: Record<SoundName, () => Float32Array> = {
   missile: renderMissile,
   seeker: renderSeeker,
   shellPop: renderShellPop,
+  boatGun: renderBoatGun,
+  hullHit: renderHullHit,
   flarePop: renderFlarePop,
   flareBurn: renderFlareBurn,
   lockBeep: renderLockBeep,
@@ -860,6 +885,23 @@ export const playShellPopSound = (distance: number) => {
   lastShellPop = now;
   const falloff = Math.max(0.3, 1 / (1 + Math.max(0, distance - 100) / 500));
   play("shellPop", { volume: 0.3 * falloff, rate: vary(0.2), pan: noise() * 0.3 });
+};
+
+let lastBoatGun = 0;
+export const playBoatGunSound = (distance: number) => {
+  const now = performance.now();
+  if (now - lastBoatGun < 90) return;
+  lastBoatGun = now;
+  const falloff = Math.max(0.3, 1 / (1 + Math.max(0, distance - 200) / 600));
+  play("boatGun", { volume: 0.28 * falloff, rate: vary(0.1), pan: noise() * 0.3 });
+};
+
+let lastHullHit = 0;
+export const playHullHitSound = (pan: number) => {
+  const now = performance.now();
+  if (now - lastHullHit < 70) return;
+  lastHullHit = now;
+  play("hullHit", { volume: 0.65, rate: vary(0.25), pan });
 };
 
 // `count` pairs of flares, one to each side, `interval` seconds apart.

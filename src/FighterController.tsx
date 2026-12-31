@@ -1,4 +1,6 @@
 import { Suspense, useEffect, useRef } from "react";
+import { isAerial } from "./viewMode";
+import { boatsSunk } from "./boats";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useKeyboardControls } from "@react-three/drei";
@@ -8,11 +10,11 @@ import WingVapor from "./WingVapor";
 import { playGearSound, playManeuverSound, playTouchdownSound, updateEngineSound } from "./soundEffects";
 import { AFTERBURNER_SPEED, CRUISE_SPEED, FEET_PER_UNIT, FIGHTER_LENGTH, FIGHTER_NEAR, FIGHTER_SCALE, fighterFrame } from "./fighterFrame";
 import { combatState } from "./combatState";
-import { getTakeoffStage, inCombat, inTakeoff, isDialogOpen, isHolding, setTakeoffStage } from "./gamePhase";
+import { getTakeoffStage, inCombat, inTakeoff, isAirborne, isDialogOpen, isHolding, setTakeoffStage } from "./gamePhase";
 import { createTakeoff, stepTakeoff, takeoffPosition, takeoffProgress } from "./takeoff";
 import { LandingState, alignedApproach, createLanding, stepLanding } from "./landing";
 import { collisionAhead, obstacleAt } from "./collision";
-import { crashJet, jetDestroyed, loseMission, mission, radioCall, winMission } from "./mission";
+import { announce, crashJet, jetDestroyed, loseMission, mission, radioCall, winMission } from "./mission";
 import { MISSION } from "./missionConfig";
 import { RUNWAY_START } from "./airbaseLayout";
 import { HELIBASE } from "./roads";
@@ -106,15 +108,19 @@ const orient = (out: THREE.Quaternion, yaw: number, pitch: number, roll: number)
     .multiply(qPitch.setFromAxisAngle(X_AXIS, -pitch))
     .multiply(qRoll.setFromAxisAngle(Z_AXIS, roll));
 
+// Where the jet waits while the player is in the drone view.
+let held: { x: number; y: number; z: number; yaw: number; speed: number } | null = null;
+
 const FighterController = (props: Props) => {
   const jetRef = useRef<THREE.Group | null>(null);
   const { camera, gl } = useThree();
   const [, getKeys] = useKeyboardControls();
 
   // Resume where the player was when switching back from the drone view.
-  const start = props.poseRef?.current ?? { x: 200, z: 500, yaw: 0 };
+  const resume = isAirborne() ? held : null;
+  const start = resume ?? props.poseRef?.current ?? { x: 200, z: 500, yaw: 0 };
   const flight = useRef({
-    position: new THREE.Vector3(start.x, START_ALTITUDE, start.z),
+    position: new THREE.Vector3(start.x, resume?.y ?? START_ALTITUDE, start.z),
     yaw: start.yaw,
     pitch: 0,
     roll: 0,
@@ -125,7 +131,7 @@ const FighterController = (props: Props) => {
     camYaw: start.yaw,
     camPitch: 0,
     camRoll: 0,
-    speed: CRUISE_SPEED,
+    speed: resume?.speed ?? CRUISE_SPEED,
     burner: 0,
     pull: 0,
     burning: false,
@@ -236,6 +242,15 @@ const FighterController = (props: Props) => {
       lens.updateProjectionMatrix();
     };
   }, [gl, camera]);
+
+  // Leaving for the drone view holds the jet where it is; it resumes from there, wings level.
+  useEffect(() => {
+    const state = flight.current;
+    return () => {
+      const { x, y, z } = state.position;
+      held = isAerial() && isAirborne() ? { x, y, z, yaw: state.yaw, speed: state.speed } : null;
+    };
+  }, []);
 
   useFrame((_, delta) => {
     const jet = jetRef.current;
@@ -574,7 +589,14 @@ const FighterController = (props: Props) => {
 
       const approach = looping ? 0 : alignedApproach(p.x, p.y, p.z, s.yaw);
       let capture = false;
-      if (mission.stage === "returning") capture = approach !== 0;
+      if (mission.stage === "returning") {
+        // Landing is only cleared once the attack boats are sunk.
+        capture = approach !== 0 && boatsSunk();
+        if (approach && !capture && mission.time - input.warned > 8) {
+          input.warned = mission.time;
+          announce("SINK THE ATTACK BOATS BEFORE LANDING");
+        }
+      }
       else if (approach && mission.time > MISSION.abandonGrace) {
         if (mission.time - input.warned > 10) {
           input.warned = mission.time;
