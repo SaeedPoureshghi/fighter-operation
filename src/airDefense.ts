@@ -38,6 +38,8 @@ export type ThreatPhase = "idle" | "lock" | "inbound" | "evaded" | "decoyed" | "
 // Shared with the HUD and the radio.
 export const threat = {
   phase: "idle" as ThreatPhase,
+  // Who is locking on: a ground launcher or an enemy fighter.
+  source: "sam" as "sam" | "bandit",
   progress: 0,
   distance: 0,
   // Seconds until the incoming missile arrives.

@@ -42,6 +42,16 @@ export const MISSION = {
     droneKills: 5,
     droneAfter: 90,
   },
+  // Enemy fighters guarding the helicopter base.
+  bandits: 2,
+  // Distance from the base at which they appear.
+  banditRange: 4500,
+  // How far in front of (or behind) the player the fighters fly.
+  banditStandoff: 550,
+  // Gun hits to shoot one down; one missile does it.
+  banditHits: 10,
+  banditLockSeconds: 3,
+  banditAttackGap: [8, 14] as [number, number],
   abandonHold: 3,
   abandonGrace: 30,
 };

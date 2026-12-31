@@ -3,7 +3,7 @@ import { getControlFocus, subscribeControlFocus } from "./controls";
 import "./ViewToggle.css";
 import { aerialTelemetry, toggleViewMode, useViewMode } from "./viewMode";
 import { combatState } from "./combatState";
-import { isDialogOpen, useReturning, viewLocked } from "./gamePhase";
+import { isDialogOpen, useDogfight, useReturning, viewLocked } from "./gamePhase";
 
 const pad = (value: number, size: number) => String(Math.round(value)).padStart(size, "0");
 
@@ -101,6 +101,7 @@ const AerialOverlay = () => {
 const ViewModeHud = () => {
   const mode = useViewMode();
   const returning = useReturning();
+  const dogfight = useDogfight();
   const focus = useSyncExternalStore(subscribeControlFocus, getControlFocus);
   // The button calls for attention until the player has tried drone view once.
   const [used, setUsed] = useState(false);
@@ -135,7 +136,7 @@ const ViewModeHud = () => {
         data-hud-control
         title="Switch view (V)"
         aria-label={mode === "aerial" ? "Switch to fighter view" : "Switch to drone view"}
-        hidden={returning}
+        hidden={returning || dogfight}
         onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => {
           if (!viewLocked()) toggleViewMode();

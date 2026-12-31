@@ -10,7 +10,7 @@ Built with React, TypeScript, Vite, Three.js and React Three Fiber.
 2. Learn the controls in optional training, or go straight to the fight.
 3. Take off and fly to the combat zone.
 4. Eliminate 50 soldiers and destroy 10 convoy vehicles before the hostage convoy reaches the enemy helicopter base.
-5. Destroy the helicopter at that base.
+5. Destroy the helicopter at that base. Two enemy Mirage 2000 fighters guard it and have to be shot down first.
 6. Return to the airbase and land.
 
 You lose if you destroy the hostage vehicle, let the hostages reach the helicopter, crash, take three missile hits, or land before the mission is complete.
@@ -84,6 +84,7 @@ Social preview links are made absolute automatically by `functions/_middleware.j
 
 ## Credits
 
+- [Dassault Mirage 2000](https://sketchfab.com/3d-models/dassault-mirage-2000-fighter-jet-free-aca93654c4684c5282e723c5b2999f67) by [bohmerang](https://sketchfab.com/bohmerang), licensed under [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/). Non-commercial use only.
 - [Boeing F/A-18E/F "Super Hornet"](https://sketchfab.com/3d-models/boeing-fa-18ef-super-hornet-f71e9fea01e24fea9b1b380161d21d38) by [andertan](https://sketchfab.com/andertan), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
 - [MiG 29](https://sketchfab.com/3d-models/mig-29-e1469973864543dfa85d177c160df348) by [Uxman](https://sketchfab.com/Usman1684), licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/).
 - [Bell UH-1 Iroquois (Huey)](https://sketchfab.com/3d-models/bell-uh-1-iroquois-huey-f3ca0e7bfcd5479d900e76438be0d76f) by [helijah](https://sketchfab.com/helijah), under the [Sketchfab Standard license](https://sketchfab.com/licenses).

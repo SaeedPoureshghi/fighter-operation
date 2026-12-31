@@ -2,6 +2,7 @@ import { HELIBASE } from "./roads";
 import { GROUND_HEIGHT } from "./desertWorld";
 import type { Launcher } from "./airDefense";
 import { combatState } from "./combatState";
+import { banditsCleared } from "./bandits";
 import { hunting, recordHelicopter } from "./mission";
 import { worldScale } from "./worldScale";
 
@@ -34,9 +35,9 @@ const target: Launcher & { helicopter: true } = {
 const ONE = [target];
 const NONE: Launcher[] = [];
 
-// Only targetable after the ground objectives are done.
+// Only targetable after the ground objectives are done and the enemy fighters are down.
 export const getHelicopterTargets = (): Launcher[] => {
-  if (!hunting()) return NONE;
+  if (!hunting() || !banditsCleared()) return NONE;
   const k = worldScale().helicopter;
   target.height = 3.5 * k;
   target.radius = 6 * k;

@@ -12,7 +12,7 @@ const FIRST_DELAY_MS = 2500;
 const LINGER_MS = 1200;
 
 // Calls that cut in immediately. Everything else waits for the current call to finish.
-const INTERRUPTS = new Set<RadioCommandId>(["hostage-alert", "missile-launch", "damaged", "critical", "rtb", "heli-hunt", "abandon-warning"]);
+const INTERRUPTS = new Set<RadioCommandId>(["hostage-alert", "missile-launch", "damaged", "critical", "rtb", "heli-hunt", "abandon-warning", "bandits", "bandit-down", "bandits-clear"]);
 
 // Every line is spoken at most once per mission, except the missile warning.
 const RadioComms = () => {
@@ -33,6 +33,7 @@ const RadioComms = () => {
 
     let briefed = mission.stage !== "combat";
     let warnedLaunchAt = threat.launchAt;
+    let warnedLockAt = threat.lockAt;
     threat.holdFire = true;
 
     (Object.keys(RADIO_COMMANDS) as RadioCommandId[]).forEach((id) =>
@@ -112,9 +113,17 @@ const RadioComms = () => {
         transmit("mission-brief", true);
         return;
       }
-      if (mission.stage !== "combat" || !briefed) return;
+      if ((mission.stage !== "combat" && mission.stage !== "hunt") || !briefed) return;
 
       if (performance.now() - combatState.hostageFireAt < 1000 && once("hostage-alert")) return;
+      // A fighter's lock is called every time; ground radar only shows on screen.
+      if (threat.lockAt !== warnedLockAt) {
+        warnedLockAt = threat.lockAt;
+        if (threat.source === "bandit" && threat.phase === "lock") {
+          transmit("bandit-lock");
+          return;
+        }
+      }
       if (threat.launchAt !== warnedLaunchAt) {
         warnedLaunchAt = threat.launchAt;
         if (threat.phase === "inbound") {

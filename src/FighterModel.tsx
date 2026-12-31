@@ -41,6 +41,7 @@ const Model = ({ length, aircraft }: { length: number; aircraft: Aircraft }) => 
     const jet = gltf.scene.clone(true);
     jet.traverse((child) => {
       child.frustumCulled = false;
+      if (aircraft.hide?.test(child.name)) child.visible = false;
       const mesh = child as THREE.Mesh;
       if (mesh.isMesh) mesh.material = converted.get(mesh.material as THREE.Material) ?? mesh.material;
     });

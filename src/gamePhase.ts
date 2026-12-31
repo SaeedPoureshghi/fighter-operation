@@ -29,8 +29,15 @@ export const setReturning = () => {
   returning = true;
   notify();
 };
+// Dogfights are flown from the cockpit.
+let dogfight = false;
+export const isDogfight = () => dogfight;
+export const setDogfight = (on: boolean) => {
+  dogfight = on;
+  notify();
+};
 // The view can only change while the fight is on.
-export const viewLocked = () => inTakeoff() || returning;
+export const viewLocked = () => inTakeoff() || returning || dogfight;
 
 export const getGamePhase = () => phase;
 export const inCombat = () => phase === "combat";
@@ -124,6 +131,7 @@ const subscribe = (listener: () => void) => {
 export const useGamePhase = () => useSyncExternalStore(subscribe, getGamePhase);
 export const useTakeoffStage = () => useSyncExternalStore(subscribe, getTakeoffStage);
 export const useReturning = () => useSyncExternalStore(subscribe, isReturning);
+export const useDogfight = () => useSyncExternalStore(subscribe, isDogfight);
 export const useMapOpen = () => useSyncExternalStore(subscribe, isMapOpen);
 export const useMenuOpen = () => useSyncExternalStore(subscribe, isMenuOpen);
 export const usePaused = () => useSyncExternalStore(subscribe, isPaused);

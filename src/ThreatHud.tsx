@@ -53,10 +53,11 @@ const ThreatHud = () => {
       const root = rootRef.current;
       if (!root) return;
       const phase = threat.phase;
+      const air = threat.source === "bandit";
       if (root.dataset.phase !== phase) {
         root.dataset.phase = phase;
-        setText(titleRef.current, TITLES[phase]);
-        setText(subRef.current, SUBTITLES[phase]);
+        setText(titleRef.current, air && phase === "broken" ? "BANDIT DOWN" : TITLES[phase]);
+        setText(subRef.current, air && phase === "lock" ? "ENEMY FIGHTER ON YOU" : SUBTITLES[phase]);
         setText(timeLabelRef.current, phase === "lock" ? "TRACK" : "TTI");
       }
       if (phase !== "lock" && phase !== "inbound") return;
@@ -86,7 +87,7 @@ const ThreatHud = () => {
           const x = ((m.x + 1) / 2) * window.innerWidth;
           const y = ((1 - m.y) / 2) * window.innerHeight;
           marker.style.transform = `translate(${x}px, ${y}px)`;
-          setText(labelRef.current, `${phase === "lock" ? "SAM" : "MSL"} ${range}`);
+          setText(labelRef.current, `${phase === "lock" ? (air ? "BANDIT" : "SAM") : "MSL"} ${range}`);
         }
       }
     };

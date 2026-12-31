@@ -11,6 +11,10 @@ export type RadioCommandId =
   | "damaged"
   | "critical"
   | "heli-hunt"
+  | "bandits"
+  | "bandit-lock"
+  | "bandit-down"
+  | "bandits-clear"
   | "rtb"
   | "cleared-land"
   | "abandon-warning"
@@ -106,6 +110,29 @@ export const RADIO_COMMANDS: Record<RadioCommandId, RadioCommand> = {
     id: "heli-hunt",
     text: "Outstanding work, Raptor. Ground forces have the hostages. One last target. Destroy the enemy helicopter at their base. Follow the waypoint.",
     hint: "Follow the green path to the helicopter base",
+  },
+  "bandits": {
+    id: "bandits",
+    text: "Raptor, Overlord! Bandits, bandits! Enemy Mirage fighters in sight near the base. Shoot them down before you go for that helicopter!",
+    hint: "Shoot down the enemy fighters",
+    tone: "urgent",
+  },
+  "bandit-lock": {
+    id: "bandit-lock",
+    text: "Raptor, a bandit has lock on you! Break! Break!",
+    hint: "Turn hard, and be ready with C for flares",
+    tone: "urgent",
+  },
+  "bandit-down": {
+    id: "bandit-down",
+    text: "Splash one! Good kill, Raptor. Stay sharp, there's still a bandit out there.",
+    hint: "Enemy fighter down",
+  },
+  "bandits-clear": {
+    id: "bandits-clear",
+    text: "Nice shooting, Raptor. The skies are clear. Now finish the job. Take out that helicopter.",
+    hint: "Destroy the helicopter",
+    tone: "calm",
   },
   "rtb": {
     id: "rtb",

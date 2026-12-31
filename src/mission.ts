@@ -40,7 +40,7 @@ export const mission = {
 };
 
 const say = (id: RadioCommandId) => mission.radio.push(id);
-const announce = (text: string) => {
+export const announce = (text: string) => {
   mission.banner = { text, at: performance.now() };
 };
 
@@ -141,7 +141,8 @@ export const winMission = () => {
 };
 
 export const damageJet = (at: { x: number; y: number; z: number }) => {
-  if (!missionLive()) return;
+  // Missiles can still hit during the fight for the helicopter base.
+  if (!missionLive() && !hunting()) return;
   mission.hull--;
   mission.hitAt = performance.now();
   if (mission.hull <= 0) {

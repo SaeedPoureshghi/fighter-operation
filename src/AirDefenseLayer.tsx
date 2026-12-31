@@ -10,8 +10,9 @@ import { DronePose } from "./WorldMap";
 import { isAerial } from "./viewMode";
 import { isDialogOpen } from "./gamePhase";
 import { MISSION } from "./missionConfig";
-import { damageJet, missionLive } from "./mission";
+import { damageJet, mission, missionLive } from "./mission";
 import { outsideZone } from "./roads";
+import { banditsActive, getBanditTargets, isBandit } from "./bandits";
 import { FIGHTER_SCALE, fighterFrame } from "./fighterFrame";
 import {
   playAirburstSound,
@@ -35,6 +36,12 @@ const RESULT_SECONDS = 2.5;
 // Evaded missiles never come closer to the jet than this.
 const SAFE_DISTANCE = 40;
 const MISS_OFFSET = 60;
+
+// Range and aim an enemy fighter needs before it can lock, and keep its lock.
+const BANDIT_MIN_RANGE = 250;
+const BANDIT_MAX_RANGE = 2200;
+const BANDIT_LOCK_AIM = 0.9;
+const BANDIT_BREAK_AIM = 0.4;
 
 const FLARE_PAIRS = 6;
 const FLARE_INTERVAL = 0.13;
@@ -165,6 +172,7 @@ class AirDefense {
   private heading = new THREE.Vector3();
   private tint = new THREE.Color();
   private tracking = false;
+  private dogfight = false;
 
   private launcher: Launcher | null = null;
   private missile: Missile | null = null;
@@ -204,6 +212,7 @@ class AirDefense {
     this.pendingFlares = 0;
     this.flareCooldown = 0;
     this.tracking = false;
+    this.dogfight = false;
     this.missileMesh.visible = false;
     this.timer = FIRST_DELAY;
     threat.phase = "idle";
@@ -291,7 +300,18 @@ class AirDefense {
     this.right.set(-Math.cos(pose.yaw), 0, Math.sin(pose.yaw));
 
     this.updateFlares(dt);
-    if (!missionLive()) {
+    const air = banditsActive();
+    if (air && !this.dogfight) {
+      // A fresh fight: give the pilot a moment before the first lock.
+      this.launcher = null;
+      this.missile = null;
+      this.missileMesh.visible = false;
+      threat.phase = "idle";
+      this.timer = 9;
+    }
+    this.dogfight = air;
+    // A missile already fired still arrives after its fighter is gone.
+    if (!missionLive() && !air && !(this.missile && threat.source === "bandit" && mission.stage === "hunt")) {
       // Attacks end with the objectives.
       this.launcher = null;
       this.missile = null;
@@ -353,9 +373,27 @@ class AirDefense {
     }
   }
 
+  // How directly a fighter's nose points at the player, from -1 to 1.
+  private aimOf(l: Launcher) {
+    const dx = this.drone.x - l.x;
+    const dz = this.drone.z - l.z;
+    return (dx * Math.sin(l.yaw) + dz * Math.cos(l.yaw)) / Math.max(Math.hypot(dx, dz), 1);
+  }
+
   private findLauncher() {
     let best: Launcher | null = null;
     let bestScore = Infinity;
+    if (this.dogfight) {
+      for (const b of getBanditTargets()) {
+        const distance = Math.hypot(b.x - this.drone.x, b.z - this.drone.z);
+        if (b.cooldown > 0 || distance < BANDIT_MIN_RANGE || distance > BANDIT_MAX_RANGE) continue;
+        if (this.aimOf(b) > BANDIT_LOCK_AIM && distance < bestScore) {
+          bestScore = distance;
+          best = b;
+        }
+      }
+      return best;
+    }
     for (const l of getLaunchers()) {
       if (l.destroyed || l.cooldown > 0) continue;
       const dx = l.x - this.drone.x;
@@ -378,7 +416,7 @@ class AirDefense {
     this.timer -= dt;
     switch (threat.phase) {
       case "idle": {
-        if (outsideZone(this.drone.x, this.drone.z) > 1500) {
+        if (!this.dogfight && outsideZone(this.drone.x, this.drone.z) > 1500) {
           this.timer += dt;
           return;
         }
@@ -387,10 +425,11 @@ class AirDefense {
         const l = this.findLauncher();
         if (!l) return;
         this.launcher = l;
+        threat.source = isBandit(l) ? "bandit" : "sam";
         threat.phase = "lock";
         threat.progress = 0;
         threat.lockAt = performance.now();
-        this.timer = LOCK_SECONDS;
+        this.timer = isBandit(l) ? MISSION.banditLockSeconds : LOCK_SECONDS;
         this.beep = 0;
         return;
       }
@@ -402,12 +441,13 @@ class AirDefense {
           this.timer = RESULT_SECONDS;
           return;
         }
-        threat.progress = 1 - Math.max(0, this.timer) / LOCK_SECONDS;
+        threat.progress = 1 - Math.max(0, this.timer) / (isBandit(l) ? MISSION.banditLockSeconds : LOCK_SECONDS);
         threat.distance = Math.hypot(l.x - this.drone.x, l.z - this.drone.z);
-        if (threat.distance > BREAK_RANGE) {
+        // Turning out of a fighter's sights breaks its lock.
+        if (threat.distance > BREAK_RANGE || (isBandit(l) && this.aimOf(l) < BANDIT_BREAK_AIM)) {
           this.launcher = null;
           threat.phase = "idle";
-          this.timer = 5;
+          this.timer = 9;
           return;
         }
         this.beep -= dt;
@@ -428,21 +468,22 @@ class AirDefense {
       default:
         if (this.timer <= 0) {
           threat.phase = "idle";
-          this.timer = rand(GAP_MIN, GAP_MAX);
+          this.timer = this.dogfight ? rand(...MISSION.banditAttackGap) : rand(GAP_MIN, GAP_MAX);
         }
     }
     if (this.missile) this.updateMissile(this.missile, dt);
   }
 
   private launch(l: Launcher) {
-    const from = new THREE.Vector3(l.x, l.y + (PIVOT_HEIGHT + 4) * l.scale, l.z);
+    const fighter = isBandit(l);
+    const from = fighter ? l.position.clone() : new THREE.Vector3(l.x, l.y + (PIVOT_HEIGHT + 4) * l.scale, l.z);
     const side = this.next.subVectors(from, this.drone).dot(this.right) >= 0 ? 1 : -1;
     // Climb steeply off the roof first.
     const control = from.clone().lerp(this.drone, 0.2);
-    control.y = Math.max(from.y, this.drone.y) + 180;
+    control.y = Math.max(from.y, this.drone.y) + (fighter ? 50 : 180);
     this.missile = {
       position: from.clone(),
-      velocity: new THREE.Vector3(0, 100, 0),
+      velocity: fighter ? l.velocity.clone() : new THREE.Vector3(0, 100, 0),
       from,
       control,
       time: 0,
@@ -454,7 +495,7 @@ class AirDefense {
       warned: false,
       evaded: false,
     };
-    l.cooldown = RELAUNCH_COOLDOWN;
+    l.cooldown = fighter ? MISSION.banditAttackGap[1] : RELAUNCH_COOLDOWN;
     this.effects.launchSmoke(from);
     playEnemyLaunchSound(this.pan(from));
     threat.phase = "inbound";

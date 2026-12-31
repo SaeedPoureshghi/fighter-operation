@@ -27,6 +27,7 @@ import { DEBUG_START } from "./missionConfig";
 import { approachPoint } from "./landing";
 import { HELIBASE, ZONE } from "./roads";
 import MissionLayer from "./MissionLayer";
+import BanditLayer from "./BanditLayer";
 import MissionHud from "./MissionHud";
 import PauseMenu from "./PauseMenu";
 import TouchControls from "./TouchControls";
@@ -197,6 +198,7 @@ function App(props: Props) {
           {!aerial && props.started && airborne && <ReturnGuideLayer poseRef={poseRef} />}
           <WeaponSystem />
           {props.started && combat && <MissionLayer poseRef={poseRef} />}
+          {props.started && combat && <BanditLayer poseRef={poseRef} />}
           <SetupCamera />
           <PauseLoop paused={paused} />
           <ReadySignal onReady={props.onReady} />

@@ -3,8 +3,8 @@ import { ROCKET_COOLDOWN_MS, combatState } from "./combatState";
 import { AFTERBURNER_SPEED, fighterFrame } from "./fighterFrame";
 import { returnGuide } from "./returnGuide";
 
-const GUIDE_TITLES = { inbound: "PROCEED TO CONVOY", return: "RETURN TO COMBAT ZONE", home: "RETURN TO BASE", hunt: "DESTROY THE HELICOPTER" };
-const GUIDE_LABELS = { inbound: "CONVOY", return: "CONVOY", home: "APPROACH", hunt: "HELICOPTER" };
+const GUIDE_TITLES = { inbound: "PROCEED TO CONVOY", return: "RETURN TO COMBAT ZONE", home: "RETURN TO BASE", hunt: "DESTROY THE HELICOPTER", bandit: "SHOOT DOWN THE FIGHTERS" };
+const GUIDE_LABELS = { inbound: "CONVOY", return: "CONVOY", home: "APPROACH", hunt: "HELICOPTER", bandit: "MIRAGE" };
 const READY_MS = 1600;
 const ARC = 2 * Math.PI * 40;
 
@@ -13,7 +13,7 @@ const setText = (el: Element | null, text: string) => {
 };
 
 const targetName = (id: string) =>
-  id === "helicopter" ? "HELI" : id.startsWith("vehicle") ? "VEH" : id.startsWith("launcher") ? "SAM" : id ? "INF" : "";
+  id === "helicopter" ? "HELI" : id.startsWith("bandit") ? "MIRAGE" : id.startsWith("vehicle") ? "VEH" : id.startsWith("launcher") ? "SAM" : id ? "INF" : "";
 
 // Helmet-style reticle and flight readouts for the fighter view.
 const FighterHud = () => {

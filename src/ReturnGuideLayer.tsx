@@ -5,6 +5,7 @@ import { getVehicles } from "./convoys";
 import { returnGuide } from "./returnGuide";
 import { HELIBASE, ZONE, outsideZone } from "./roads";
 import { mission } from "./mission";
+import { getBanditTargets } from "./bandits";
 import { MISSION } from "./missionConfig";
 import { APPROACH_ENTRY, approachPoint, nearestApproach } from "./landing";
 import { AIRBASE, RUNWAY } from "./airbaseLayout";
@@ -75,7 +76,21 @@ const ReturnGuideLayer = ({ poseRef }: { poseRef: React.MutableRefObject<DronePo
     let best = { x: ZONE.x, y: 20, z: ZONE.z };
     let bestDistance = Math.hypot(best.x - pose.x, best.z - pose.z);
 
-    if (mission.stage === "hunt") {
+    const fighters = getBanditTargets();
+    if (mission.stage === "hunt" && fighters.length) {
+      // The waypoint follows the nearest enemy fighter.
+      bestDistance = Infinity;
+      for (const b of fighters) {
+        const d = Math.max(1, Math.hypot(b.x - pose.x, b.z - pose.z));
+        if (d < bestDistance) {
+          bestDistance = d;
+          best = { x: b.x, y: b.position.y, z: b.z };
+        }
+      }
+      returnGuide.mode = "bandit";
+      returnGuide.inbound = false;
+      returnGuide.active = true;
+    } else if (mission.stage === "hunt") {
       best = { x: HELIBASE.x, y: 25, z: HELIBASE.z };
       bestDistance = Math.max(1, Math.hypot(best.x - pose.x, best.z - pose.z));
       returnGuide.mode = "hunt";
@@ -119,7 +134,7 @@ const ReturnGuideLayer = ({ poseRef }: { poseRef: React.MutableRefObject<DronePo
       }
     }
     // Up close the chevrons would only cover the target.
-    mesh.visible = returnGuide.active && !(returnGuide.mode === "hunt" && bestDistance < 1200);
+    mesh.visible = returnGuide.active && returnGuide.mode !== "bandit" && !(returnGuide.mode === "hunt" && bestDistance < 1200);
     if (!returnGuide.active) return;
 
     const fx = Math.sin(pose.yaw);

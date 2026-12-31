@@ -33,6 +33,7 @@ import { isHostageEscort } from "./soldiers";
 import { MISSION } from "./missionConfig";
 import { destroyHelicopter, getHelicopterTargets, isHelicopter } from "./helicopterState";
 import { hunting } from "./mission";
+import { banditsActive, destroyBandit, getBanditTargets, isBandit } from "./bandits";
 import { tipStats } from "./tips";
 import { IS_TOUCH, touchInput } from "./touch";
 import { CombatEffects } from "./combatEffects";
@@ -286,7 +287,9 @@ const WeaponSystem = () => {
     // The hostage vehicle holds out long enough for the warning to be heeded.
     const needed = vehicle
       ? vehicle.hostage ? MISSION.hostageHits : VEHICLE_SPECS[vehicle.kind].hits
-      : launcher ? (isHelicopter(item) ? MISSION.helicopterHits : LAUNCHER_HITS) : GUN_HITS_TO_KILL;
+      : launcher
+        ? isBandit(item) ? MISSION.banditHits : isHelicopter(item) ? MISSION.helicopterHits : LAUNCHER_HITS
+        : GUN_HITS_TO_KILL;
     if (hits < needed) {
       combatState.damage.set(item.id, hits);
       if (vehicle) joltVehicle(vehicle, cannon ? 0.06 : 0.12, 0.35);
@@ -296,7 +299,10 @@ const WeaponSystem = () => {
     if (vehicle || launcher) {
       const center = armyCenter(item);
       if (launcher) {
-        if (isHelicopter(item)) {
+        if (isBandit(item)) {
+          destroyBandit(item);
+          combatEffects.current?.airburst(center, 2);
+        } else if (isHelicopter(item)) {
           destroyHelicopter();
           combatEffects.current?.airburst(center, 2.5);
         } else {
@@ -322,7 +328,9 @@ const WeaponSystem = () => {
 
   const detonate = (position: THREE.Vector3, heading: THREE.Vector3) => {
     const groundY = groundAt(position.x, position.z);
-    if (onWater(position.x, position.z)) combatEffects.current?.splash(position.clone().setY(groundY), 6);
+    // A warhead that goes off high in the air makes no crater.
+    if (!isAerial() && position.y - groundY > 60) combatEffects.current?.airburst(position.clone(), 1.6);
+    else if (onWater(position.x, position.z)) combatEffects.current?.splash(position.clone().setY(groundY), 6);
     else {
       const fxSize = isAerial() ? 1 : 0.75;
       combatEffects.current?.scaled(position, fxSize, (fx) => fx.blast(position, groundY, ROCKET_BLAST_RADIUS));
@@ -357,7 +365,8 @@ const WeaponSystem = () => {
       }
       const launcher = asLauncher(item);
       if (launcher) {
-        if (isHelicopter(item)) destroyHelicopter();
+        if (isBandit(item)) destroyBandit(item);
+        else if (isHelicopter(item)) destroyHelicopter();
         else destroyLauncher(launcher);
         continue;
       }
@@ -419,6 +428,8 @@ const WeaponSystem = () => {
       const projected = armyCenter(item);
       const limit = !lockRange
         ? maxRange
+        : isBandit(item)
+          ? lockRange.large * 1.6
         : isHelicopter(item)
           ? lockRange.large * 1.5
           : asVehicle(item) || asLauncher(item)
@@ -428,7 +439,8 @@ const WeaponSystem = () => {
       projected.project(camera);
       if (projected.z < -1 || projected.z > 1) continue;
       const distance = Math.hypot(projected.x, projected.y);
-      if (distance <= lockRadius && (!best || distance < best.distance)) {
+      // Fighters are small and fast, so the sight picks them up from further off.
+      if (distance <= lockRadius * (isBandit(item) ? 2.2 : 1) && (!best || distance < best.distance)) {
         best = { item, distance };
       }
     }
@@ -545,7 +557,7 @@ const WeaponSystem = () => {
     const extent = vehicle
       ? vehicle.radius * 2.4 * sizeOf(vehicle)
       : launcher
-        ? isHelicopter(launcher) ? launcher.radius * 2.5 : 40
+        ? isHelicopter(launcher) || isBandit(launcher) ? launcher.radius * 2.5 : 40
         : item
           ? item.height * 2 * sizeOf(item)
           : 90;
@@ -559,7 +571,7 @@ const WeaponSystem = () => {
     lock.label = vehicle
       ? vehicle.kind.toUpperCase()
       : launcher
-        ? isHelicopter(launcher) ? "HELICOPTER" : "SAM SITE"
+        ? isBandit(launcher) ? "MIRAGE" : isHelicopter(launcher) ? "HELICOPTER" : "SAM SITE"
         : item
           ? "INFANTRY"
           : "GRID";
@@ -622,8 +634,10 @@ const WeaponSystem = () => {
     }
     if (locked) {
       target.copy(armyCenter(locked));
-      // Lead running soldiers so bullets meet them.
-      if (!rocket && locked.rest <= 0) {
+      // Lead a fighter by its velocity, and running soldiers by their pace.
+      if (!rocket && isBandit(locked)) {
+        target.addScaledVector(locked.velocity, target.distanceTo(origin) / speed);
+      } else if (!rocket && locked.rest <= 0) {
         const flight = aerial ? AERIAL_BURST_DISTANCE : target.distanceTo(origin);
         const vehicle = asVehicle(locked);
         if (vehicle) {
@@ -747,8 +761,10 @@ const WeaponSystem = () => {
     const armyMesh = scene.getObjectByName("army-instances") as THREE.InstancedMesh | undefined;
     const army = (armyMesh?.userData.items ?? []) as ArmyItem[];
     const vehicles = getVehicles();
-    // During the final hunt only the helicopter can be targeted.
-    targets.current = hunting() ? getHelicopterTargets() : army.concat(vehicles, getLaunchers());
+    // During the final hunt only the enemy fighters, then the helicopter, can be targeted.
+    targets.current = hunting()
+      ? banditsActive() ? getBanditTargets() : getHelicopterTargets()
+      : army.concat(vehicles, getLaunchers());
 
     const weapon = combatState.weapon;
     // Weapons are safe once the objectives are done.
